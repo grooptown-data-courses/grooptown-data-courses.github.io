@@ -1,0 +1,329 @@
+<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><meta charset="utf-8"><title>Data Mesh project: brief</title><style>body{font-family:Arial,Helvetica,sans-serif;color:#222;font-size:10.5pt;line-height:1.4;max-width:820px;margin:0 auto}h1{font-size:20pt;color:#1a3c6e}h2{font-size:15pt;color:#1a3c6e;margin-top:18pt}h3{font-size:12pt}table{border-collapse:collapse;margin:6pt 0 10pt}th,td{border:1px solid #999;padding:3px 5px;vertical-align:top;font-size:9pt}th{background:#e8eef7;text-align:left}pre{font-size:8.5pt;background:#f3f4f6;padding:6px;border:1px solid #ccc;white-space:pre-wrap}code{font-family:'Courier New',monospace}tr,pre{page-break-inside:avoid}@page{size:A4;margin:14mm}body{padding:0 16px 40px}</style></head><body><p style="font-size:10pt;margin:14px 0 0"><a href="../../">← Course home</a> · <a href="../">Project kit</a> · <a href="BRIEF.pdf">PDF version</a></p><h1>The Data Mesh project: build one mesh, together (Telecom Paris 2027)</h1>
+<p><strong>Teacher:</strong> Thibaut de Broca · <strong>Presented:</strong> Mon 04/01/2027 · <strong>Kick-off workshop (M0):</strong> Wed 20/01/2027 · <strong>Final hand-in:</strong> Fri 19/02/2027, 23:59, by e-mail + a demo video · <strong>30 students, 15 pairs, three meshes in parallel</strong> (Mesh A, Mesh B and Mesh C, 5 pairs each)</p>
+<h2>1. Why this project</h2>
+<p>Building a data pipeline is no longer the hard part: with today's tools and AI assistants, one person can ingest, transform and chart a dataset in an afternoon. What still fails in real companies is everything <em>between</em> teams: nobody owns the data, nobody knows if a table is still updated, a renamed column breaks three dashboards, two teams compute the same KPI in two different ways.</p>
+<p>So this project is not "one pipeline per group". <strong>Each third of the class builds one data mesh</strong>: you work <strong>in pairs</strong>, the class runs <strong>three meshes in parallel</strong> (Mesh A, Mesh B and Mesh C, §3), and at the end we compare them. Each pair owns a domain (or runs the platform or the governance of its mesh), publishes data products that other pairs really rely on, and builds new value on top of other pairs' products. You are graded on what makes a mesh work: <strong>products others can trust, contracts you keep, rules you agree on, and value you create together</strong>.</p>
+<h2>2. The shared goal: make value with data</h2>
+<p>The goal of each mesh is simple: <strong>work together on one data mesh and produce good results.</strong> There is no imposed business case. The value comes from combining domains: a product that only uses its own pair's data is not the point of a mesh.</p>
+<ul>
+<li><strong>Your use cases are your consumer-aligned data products.</strong> Each domain pair builds at least one product that answers a real question by <strong>consuming at least 2 products from at least 2 other pairs of its mesh</strong> (§3.1).</li>
+<li>A use case is good when you can say, in one sentence, <strong>who</strong> would use it, <strong>what decision</strong> it helps, and <strong>which products of other pairs</strong> it needs. You do not know those products on day one: you find them in your mesh, through the council, once the pairs and the domains exist.</li>
+<li>If a mesh wants a common theme (for example "life in a city", "energy", "sport"), its council can vote one on 20/01. It is your choice, not the teacher's, and the three meshes may choose different themes.</li>
+</ul>
+<h2>3. Three meshes, pairs, domains and tracks</h2>
+<p><strong>30 students, 15 pairs, three meshes.</strong> You work <strong>in pairs</strong> (groups of 2). The class runs <strong>three meshes in parallel, Mesh A, Mesh B and Mesh C</strong>. Each mesh has <strong>5 pairs</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Track</th>
+<th>Pairs per mesh</th>
+<th>Mission in one line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Domain</td>
+<td>3</td>
+<td>own a domain, publish products, consume the others'</td>
+</tr>
+<tr>
+<td>Platform</td>
+<td>1</td>
+<td>build, from a minimal template repository, the light self-serve platform every pair of your mesh uses</td>
+</tr>
+<tr>
+<td>Governance</td>
+<td>1</td>
+<td>run your mesh's catalog, write its shared rules, check them automatically and chair its council</td>
+</tr>
+</tbody>
+</table>
+<p>A mesh of 5 pairs (10 students) is small enough for everybody to know every product, and large enough for real dependencies: every domain pair depends on the other pairs of its mesh.</p>
+<p><strong>A pair has two pairs of hands, not three.</strong> The scope below is cut to fit: each track has a <strong>minimum</strong> (what a pair must deliver to reach a good mark) and <strong>bonus</strong> items (they move you from good to excellent, never required). Do the minimum first, end to end, before any bonus. In the rubric, the minimum of your track is the "Proficient" level of its product criterion; bonus items are how you reach "Excellent".</p>
+<p><strong>What the three meshes share:</strong> this brief and its rules (the 3 imposed rules, the default rule set GP-1 to GP-8 until your council adopts its own), the data-product template, what the platform must deliver (§3.2), the milestones and deadlines (§6), the rubric, the fallback rules (§7: contract-first mocks) and the BigQuery teaching project with its daily quota (§4.4).</p>
+<p><strong>What each mesh has for itself:</strong> its own registry (<code>mesh-registry-a</code>, <code>mesh-registry-b</code>, <code>mesh-registry-c</code>), its own domains, its own platform and catalog, its own council and decision records, its own chat channel. The same domain may exist in two meshes (that makes the comparison more interesting); inside a mesh, two pairs cannot own the same domain.</p>
+<p><strong>Across meshes:</strong> you <strong>do not consume</strong> another mesh's products: an access request to another mesh is refused by the registry CI. Product repositories are public, so you may read how the other meshes work and learn from them (credit what you reuse in your <code>README.md</code>). The only cross-mesh activity is the <strong>comparison at the end</strong> (§6, §9): the three meshes are measured with the same mesh scorecard. The comparison is feedback for everybody, not a contest: it does not change any mark.</p>
+<p><strong>Forming pairs and meshes: you organise yourselves.</strong> Thibaut does not assign anybody to a pair, a mesh, a track or a domain.
+1. <strong>Before 20/01 (optional):</strong> start looking for a partner and a domain after 04/01. If you like, answer the short form <code>&lt;GROUP_FORM_URL&gt;</code> before Sun 17/01, 23:59 (your partner if you have one, a domain idea, the track you would like). Thibaut sends the answers to the class on Mon 18/01 so that students without a partner can find one. Nothing is fixed by the form.
+2. <strong>On 20/01, the M0 workshop starts the work</strong> (§6): you arrive with or without a pair. In the first minutes you form the last pairs, then three meshes in the three zones of the room, each with <strong>one platform pair, one governance pair and three domain pairs</strong>. If two pairs of a mesh want the same platform or governance seat, the mesh decides; without an agreement, draw lots. If the class has an odd number of students, one domain group is a trio (it does not get more scope).
+3. <strong>After the workshop, you finish it yourselves:</strong> by <strong>Fri 22/01, 23:59</strong>, each pair's <strong>charter pull request</strong> is merged in its mesh's registry (§6): pair, mesh, track, domain, team charter. Not finished in class is normal: carry on the same evening or the next days.
+4. <strong>Pair ids</strong> start with the mesh letter: <code>a_&lt;slug&gt;</code> in Mesh A, <code>b_&lt;slug&gt;</code> in Mesh B, <code>c_&lt;slug&gt;</code> in Mesh C (for example <code>a_energy</code>, <code>c_water</code>); they name your folder in the registry and your BigQuery datasets.</p>
+<p>There are <strong>three platform seats and three governance seats</strong> in the class (one of each per mesh). <strong>The platform pair must deliver before the others</strong>: take it only if both of you are very available in the first two weeks (20/01 to 05/02).</p>
+<h3>3.1 Domain pairs</h3>
+<p><strong>You choose your domain. Nobody gives you one.</strong> Your domain needs:
+- at least one <strong>real open data source</strong> that you may use (read its licence, §8) and that you can fetch without a paid key; historical data is fine;
+- <strong>no personal data</strong>.</p>
+<p>Bring an idea to 20/01 if you have one: the domain pitch inside your mesh settles overlaps (two pairs of the same mesh cannot own the same domain). <strong>No domain yet on 20/01? Find it after the workshop</strong>, before your charter deadline (Fri 22/01). Who will consume your products is not decided now: it comes later, through your mesh's council and the access requests (§4.3). If you are stuck, a set of checked open sources is ready to start from (Paris mobility, §8): it is a starting point, not an assignment.</p>
+<p><strong>Minimum (required):</strong>
+- <strong>one source</strong> ingested (one API or file, fetched by your code, idempotent by date);
+- ≥ 1 <strong>source-aligned</strong> product (your domain's data, cleaned, with a contract);
+- ≥ 1 <strong>core (aggregated)</strong> product (a stable, reusable view of your domain; one well-designed aggregate is enough);
+- ≥ 1 <strong>consumer-aligned</strong> product = your use case, consuming <strong>≥ 2 products of ≥ 2 other pairs of your mesh</strong> through their output ports. With 3 domain pairs per mesh, this means the two other domain pairs, or one of them plus a product of your platform or governance pair (for example a shared reference product);
+- one chart or dashboard on your consumer-aligned product (for the video);
+- one contract evolution (minor or major version) handled by the rules of §4.2.</p>
+<p>Keep them fresh and correct, and support your consumers.</p>
+<p><strong>Bonus (optional):</strong> a second source; a second consumer of your products; an anomaly or completeness score; Spark through dbt; Elementary; an AI agent that answers a question of your use case through the mesh catalog (§3.3).</p>
+<h3>3.2 Platform pair</h3>
+<p><strong>Mission:</strong> make it easy and safe for every pair of your mesh to publish and consume products (self-serve platform). Each mesh has its own platform pair and its own platform: the three platforms meet the same requirements below but are built independently. You start from a <strong>minimal template repository</strong> (<code>template-repo/</code> of the kit: one staging and one output-port dbt model on DuckDB with tests, one Airflow DAG, one ODCS contract with its check, a CI; its README lists what is left for you) and build the rest yourselves: the BigQuery output port, the shared CI, the DAG factory, the conventions and the onboarding. A teacher fallback exists, but it is not given to you. <strong>No heavy infrastructure:</strong> the platform of a pair is a template, a CI and conventions, not a cluster.</p>
+<p><strong>Minimum (required):</strong>
+- The <strong>data-product template</strong>: 1 data product = 1 public GitHub repository created from the template (dbt + DuckDB for local dev, a BigQuery output-port profile with <code>maximum_bytes_billed</code>, a contract, tests, a <code>make</code> or one-command entry point).
+- <strong>Shared CI</strong>: every product repository calls one reusable GitHub Actions workflow kept in your repository; on every PR it validates the contract, runs <code>dbt build</code> on DuckDB and <code>datacontract test</code> on a sample.
+- <strong>The registry CI of your mesh</strong>: plug the governance pair's checks into it and keep it green.
+- <strong>Shared conventions</strong> (naming of datasets, models and DAGs; dbt profile; how a product declares its schedule), written in one page.
+- A <strong>DAG factory</strong>: one Airflow DAG per data product, generated from a small declaration in each product repository (or in the registry); it runs on a <strong>local Airflow</strong> that every pair can start on its laptop.
+- An <strong>onboarding guide</strong> that another pair of your mesh tests: from zero to a published, contracted output port in <strong>under 30 minutes</strong> (time measured at M1).</p>
+<p><strong>Bonus (optional):</strong> one <strong>shared Airflow per mesh</strong> hosted on a VM provided for the project, where every pair sees its DAGs; deploy on merge to <code>main</code> and push of the repository's GitHub secrets to the shared infrastructure; a <code>mesh_health</code> product (freshness and test results of every output port of your mesh).</p>
+<p><strong>Access workflow:</strong> a consumer opens a PR in your mesh's registry, the producer reviews it; once merged, the grant is applied by a GitHub Action (yours if you build it, a bonus; otherwise by Thibaut's grant script from the merged files). Nobody, you included, is IAM admin.</p>
+<h3>3.3 Governance pair</h3>
+<p><strong>Mission:</strong> federated computational governance of your mesh: propose the shared rules, get them voted on by your mesh's council, <strong>automate</strong> them, run the catalog and chair the council.</p>
+<p><strong>Minimum (required):</strong>
+- <strong>Rules as code</strong>: start from GP-1 to GP-8; get <strong>≥ 4 rules adopted</strong> by your council and automated as checks that each fail on a bad example (you write the checks, the platform pair plugs them into the CI). Bring each proposed rule <strong>with its failing example before the 25/01 class</strong>: council #2 votes on them.
+- <strong>Breaking-change rule</strong> for output ports (renamed or removed column = new major version), checked in CI.
+- <strong>Catalog</strong>: one searchable page that lists every product of your mesh with its owner, contract, version, freshness and consumers, generated from the registry (not typed by hand).
+- <strong>Organise and chair your mesh's council</strong> (in class, then once a week, §5): slot, agenda, timer, minutes in <code>councils/</code> within 24 h, decision records in <code>decisions/</code>, escalation of blocking questions to Thibaut. A one-page council kit tells you how (agenda template, minutes template, escalation rule). The minute-taker rotates among the other pairs, so this costs your pair about 25 min of preparation and follow-up a week on top of the council itself.
+- Publish the <strong>mesh scorecard</strong> of your mesh at M3 and at the end (§9): the same measures in the three meshes, so that they can be compared.</p>
+<p><strong>Bonus (optional):</strong> a real catalog (OpenMetadata, for example) and an <strong>MCP server</strong> so that an AI agent can query the mesh; a shared reference product (for example a common geographic or time key) if the domains need one; a compliance scorecard product published weekly.</p>
+<p>Platform and governance pairs are graded with the same weights as domain pairs; their "product quality" criterion is read for their track (see the rubric). They also <strong>consume</strong> at least one product of their mesh (for example the catalog reads every contract, the scorecard reads the freshness of every output port).</p>
+<h2>4. How the mesh works</h2>
+<h3>4.1 The mesh registry</h3>
+<p>One shared Git repository <strong>per mesh</strong>, <code>mesh-registry-a</code>, <code>mesh-registry-b</code> and <code>mesh-registry-c</code> (links sent before 20/01). The three have the same structure and CI; <code>mesh.yaml</code> says which mesh it is and lists its 5 pairs (each pair adds its own line in its charter PR):</p>
+<pre><code class="language-text">mesh-registry-&lt;a|b|c&gt;/
+├── mesh.yaml            mesh letter, its pairs and tracks (each pair adds itself)
+├── policies/            global rules (governance pair) + their checks
+├── products/&lt;group&gt;/    CHARTER.md + one ODCS contract per output port: &lt;product&gt;.odcs.yaml (&lt;group&gt; = your pair id, e.g. a_energy)
+├── access/&lt;group&gt;.yaml  which products this pair reads, in this mesh only (merged PR = granted)
+├── decisions/           council decision records (ADR = architecture decision record: ADR-NNN-title.md)
+├── councils/            minutes of every council (YYYY-MM-DD.md, governance pair, within 24 h)
+└── .github/             CI: contract validation + policy checks; issue templates
+</code></pre>
+<p>Issue templates: <strong>change request</strong>, <strong>incident</strong> (SLA (service-level agreement) breach, broken data), <strong>question</strong>.</p>
+<h3>4.2 Data contracts</h3>
+<p>Every output port has a contract in <strong>ODCS v3.2.0</strong> (Open Data Contract Standard, Bitol / Linux Foundation, seen on 04/01). A complete, schema-valid example is given: <code>bike-station-hourly.odcs.yaml</code>, with a one-page cheat sheet (<code>ODCS-CHEATSHEET.md</code>). A contract states: owner and support channel, purpose, limitations and usage notes, schema, at least one SLA (a <strong>freshness</strong> SLA when the source is live; for historical data, the update rhythm of the source), at least two quality rules that are <strong>really executed</strong> (dbt tests + <code>datacontract test</code>), classification, the <strong>exact source</strong> (file, dataset or API endpoint; for a derived product, the upstream products) and its <strong>licence</strong>.</p>
+<p><strong>Versioning:</strong> semantic versions. Adding a column = minor version. Renaming, removing or changing the meaning of a column = <strong>new major version</strong>; the old version stays available and <code>deprecated</code> for a period set by your mesh's council, and its consumers are told in the registry.</p>
+<h3>4.3 Consuming another pair's product</h3>
+<ol>
+<li>Find it in the catalog / registry, read the contract.</li>
+<li>Open an <strong>access PR</strong> in your mesh's registry (which product, which version, for which use case).</li>
+<li>The producer reviews it within 2 working days (or explains why not); once merged, the platform applies the grant.</li>
+<li>You read the producer's <strong>output port</strong> with dbt <code>source()</code>: never its internal tables, never a private copy of its sources.</li>
+<li>Something wrong? Open an <strong>incident</strong>, do not silently patch on your side.</li>
+</ol>
+<h3>4.4 Your stack</h3>
+<ul>
+<li><strong>Local first.</strong> Everything runs on your own laptop (local install, no devcontainer): each pair runs its ingestion and dbt itself.</li>
+<li><strong>Ingestion:</strong> <code>dlt</code> (recommended; another tool is fine if it runs on your laptop). <strong>Transformation:</strong> dbt, <strong>DuckDB</strong> for local development and CI; Spark through dbt is allowed if it also runs locally (Spark course on 03/02 by another teacher).</li>
+<li><strong>Output ports on BigQuery</strong>, in Thibaut's teaching project (the same project for the three meshes): <strong>one dataset per output port</strong> in your pair's <code>grp_&lt;group&gt;_out</code> (readable by the pairs you grant), for example <code>grp_a_energy_out</code> or <code>grp_c_water_out</code>, and a <code>grp_&lt;group&gt;_work</code> dataset for your pair only.</li>
+<li><strong>Your own Google account, no key.</strong> You log in with <code>gcloud auth application-default login</code>. You need <strong>no credit card, no free trial and no GCP project of your own</strong>. There is no service-account key file and there will never be one: never ask for one, never commit one. Access ends automatically at the end of the project.</li>
+<li><strong>One identity per product.</strong> Source secrets (if a source needs one) live in your repository's GitHub secrets, pushed by the shared CI.</li>
+<li><strong>Costs.</strong> A daily query quota protects the project: a query that hits it fails for everybody, in the three meshes. Partition your tables, never <code>SELECT *</code> on large tables, and keep <code>maximum_bytes_billed</code> in your dbt profile.</li>
+<li><strong>Orchestration:</strong> the DAG factory of your mesh's platform pair (§3.2), on a local Airflow (or the mesh's shared Airflow if it is hosted), with idempotent daily backfills (Airflow block on 20/01).</li>
+<li><strong>Dashboards:</strong> Kibana (26/01 session) or any other tool that reads your output port. <strong>Chat:</strong> one channel per mesh plus one channel for the whole class, set up on 20/01 by the governance pairs.</li>
+</ul>
+<h2>5. Federated governance: the mesh council</h2>
+<ul>
+<li><strong>One council per mesh</strong>: one delegate per pair of the mesh (5 delegates; the two students of a pair alternate from M2), <strong>organised and chaired by the mesh's governance pair</strong>. Quorum: 4 of the 5 pairs. One vote per pair; a rule or change is adopted with 3 of the 5 pairs.</li>
+<li><strong>In class</strong> on 20/01, 25/01 and 26/01: 15 min, the three councils at the same time, one in each zone of the room. Thibaut walks between the zones; he does not chair.</li>
+<li><strong>Then once a week, run by yourselves</strong> (weeks of 01/02, 08/02 and 15/02, before M2, M3 and the hand-in): 25 min max, at a slot and place (online or on campus) your mesh chooses at council #1. Agenda: 2 min per pair (done · blocked · what I need <strong>from whom</strong>), then decisions (rule proposals, change requests, incidents, access PRs waiting), then actions. <strong>Thibaut does not attend</strong>.</li>
+<li><strong>Minutes in the registry:</strong> <code>councils/YYYY-MM-DD.md</code> (from <code>councils/_TEMPLATE.md</code>), merged within 24 h; the registry CI checks them. Thibaut reads the minutes of the three meshes every week.</li>
+<li><strong>Blocking questions go to Thibaut by e-mail</strong>, sent by the governance pair, only when the council cannot decide and a pair is blocked for more than 2 working days, or when the point is Thibaut's to decide (imposed rules, grading, deadlines, the BigQuery project and its quota, a pair losing a member): subject <code>[Mesh X] BLOCKING: &lt;topic&gt;</code>, link to the minutes or issue, the options and the council's proposal. He answers by e-mail, and the answer is copied into the issue and the next minutes. A leaked credential or a hit quota is urgent: e-mail at once.</li>
+<li><strong>Three rules are imposed by Thibaut:</strong> every output port has a <strong>valid contract</strong>, an <strong>owner</strong>, and the <strong>source licence</strong>. Each mesh's council votes on everything else (start from the governance pair's proposal: UTC timestamps, shared keys, versioning and deprecation period, freshness SLA and executed quality rules, no personal data, only output ports are consumed across groups...). Everything not voted is <strong>local</strong>: each pair decides its own tools and internal models.</li>
+<li>Each decision is a short record in <code>decisions/</code> of your mesh's registry (context, options, decision, consequences). The three meshes may vote different rules: that is part of what we compare.</li>
+</ul>
+<h2>6. Milestones</h2>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>Milestone</th>
+<th>What must exist</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mon 04/01 (class)</td>
+<td>Project presented</td>
+<td>this brief sent the same evening</td>
+</tr>
+<tr>
+<td>Sun 17/01, 23:59</td>
+<td>Optional form</td>
+<td>partner, domain idea, track wish in <code>&lt;GROUP_FORM_URL&gt;</code>; Thibaut sends the answers to the class on Mon 18/01 (nothing is fixed by it)</td>
+</tr>
+<tr>
+<td>Wed 20/01 (class)</td>
+<td><strong>M0 Design workshop: the start</strong></td>
+<td>you form the last pairs and the three meshes, pitch your domain (or your idea) inside your mesh, draw the first producer ↔ consumer ideas, and <strong>open your charter PR</strong> in your mesh's registry; council #1</td>
+</tr>
+<tr>
+<td>Fri 22/01, 23:59</td>
+<td><strong>M0 charter merged</strong></td>
+<td>your pair's line in <code>mesh.yaml</code>, track, domain (found after the workshop if needed), <code>products/&lt;pair&gt;/CHARTER.md</code> (roles, meeting rhythm, definition of done)</td>
+</tr>
+<tr>
+<td>Mon 25/01 (class), <strong>23:59</strong></td>
+<td><strong>M1 Contract-first</strong></td>
+<td>what your mesh's registry contains at 23:59: contract v0.x for each planned output port (schema-valid) + a <strong>mock or sample</strong> output port that follows it, CI green; governance: each proposed rule with its failing example (brought before the class, voted at council #2); platform: template + shared CI + onboarding v1 (onboarding time measured by one domain pair)</td>
+</tr>
+<tr>
+<td>Wed 27/01, 23:59</td>
+<td><strong>M1 peer review</strong></td>
+<td>asynchronous: each pair reviews 2 contracts of its mesh (comments on their pull requests)</td>
+</tr>
+<tr>
+<td>Tue 26/01 (class)</td>
+<td><strong>M1b Consumption plan</strong></td>
+<td>access PRs opened; dashboard plan</td>
+</tr>
+<tr>
+<td>Fri 05/02, 23:59</td>
+<td><strong>M2 Live mesh</strong></td>
+<td>contracts v1.0 active, ≥ 1 real product live per pair, ≥ 1 consumption working, CI green; <code>CONTRIBUTIONS.md</code> up to date (one line per piece of work, with links)</td>
+</tr>
+<tr>
+<td>Fri 12/02, 23:59</td>
+<td><strong>M3 Value</strong></td>
+<td>consumer-aligned product end-to-end on the mesh; one contract evolution done; incident log up to date; governance: mesh scorecard v1</td>
+</tr>
+<tr>
+<td>Fri 19/02, 23:59</td>
+<td><strong>Final hand-in by e-mail</strong></td>
+<td>tag <code>v-final</code>, report, demo video, <code>CONTRIBUTIONS.md</code> signed by both students, <code>AI_LOG.md</code>; governance: final mesh scorecard and the minutes of every council</td>
+</tr>
+<tr>
+<td>After 19/02</td>
+<td><strong>Mesh A vs B vs C</strong></td>
+<td>Thibaut sends the three scorecards side by side to the class, with his comments (the comparison itself is feedback: each mesh is marked against the rubric, not against the other meshes)</td>
+</tr>
+</tbody>
+</table>
+<p>There is <strong>no defence slot</strong> after 26/01: the video replaces the live demo. Thibaut gives written feedback after M1 and M2 (within 3 days).</p>
+<h2>7. When something is late or broken</h2>
+<ul>
+<li><strong>Contract first:</strong> at M1 every producer publishes its contract and a mock that respects it. Consumers build against the contract from day one, so nobody waits for anybody.</li>
+<li><strong>Producer late:</strong> consumers keep working on the contract + mock data; the producer's SLA breach is recorded as an incident and counts in its grade.</li>
+<li><strong>Platform late:</strong> pairs use the product template with a local Airflow until the platform pair's template and CI are ready.</li>
+<li><strong>Governance absent:</strong> a default rule set (8 rules: GP-1 to GP-8) applies.</li>
+<li><strong>Producer gone or never live:</strong> the fallback is the <strong>contract-first mock</strong>: the consumer generates mock data from the producer's contract with <code>templates/mock_from_contract.py</code> and keeps building; the council decides on ownership (below). There are no teacher products in the registries (the shared reference data, e.g. zones, is published by your governance pair).</li>
+<li><strong>Source dead:</strong> the producer keeps a snapshot of the source in its repository and says so in the contract.</li>
+<li>A breaking change without a new major version is an incident for the producer, not for the consumer.</li>
+<li>If a pair loses a member or cannot maintain a product, the mesh's council decides within a week (a student left alone joins another pair of the mesh, or keeps a reduced scope agreed with Thibaut; a mesh may continue with 2 domain pairs): transfer ownership or deprecate.</li>
+</ul>
+<h2>8. Data sources</h2>
+<p>You choose your sources. Before you publish anything:
+- the source is <strong>open</strong> and its licence allows your use (ODbL = Open Database License, Licence Ouverte / Etalab, CC BY...); every contract names the <strong>exact source file</strong> (dataset, file or API endpoint) and its <strong>licence</strong> (the registry CI checks both);
+- <strong>no personal data</strong> in any output port;
+- no paid key; if an API is rate-limited, <strong>only the owning pair calls it</strong> and publishes the result: nobody else calls the source;
+- <strong>historical data is fine.</strong> A file published once a quarter, or a frozen extract, is a valid source: your contract says the period it covers and how often the source is updated. A <strong>freshness SLA</strong> is only asked when the source is live (in the mobility sources below: Vélib' and traffic).</p>
+<p><strong>ODbL in two sentences:</strong> credit the source. A product derived from ODbL data is published under <strong>ODbL</strong> too, and its contract says so (the registry CI checks it when the upstream is a product of your mesh).</p>
+<p><strong>Mobility starting point (if your pair is stuck):</strong> Paris mobility open data, checked for licence; build your own output ports from the sources below:</p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Where</th>
+<th>Licence</th>
+<th>Data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vélib' real-time availability and stations</td>
+<td>Paris Data <code>velib-disponibilite-en-temps-reel</code>, <code>velib-emplacement-des-stations</code>; GBFS feed <code>https://velib-metropole-opendata.smovengo.cloud/opendata/Velib_Metropole/gbfs.json</code></td>
+<td>ODbL</td>
+<td>live: freshness SLA</td>
+</tr>
+<tr>
+<td>Traffic sensors, roadworks</td>
+<td>Paris Data <code>comptages-routiers-permanents</code> (very large: query a time window), <code>chantiers-perturbants</code></td>
+<td>ODbL</td>
+<td>live: freshness SLA</td>
+</tr>
+<tr>
+<td>Bike counters</td>
+<td>Paris Data <code>comptage-velo-donnees-compteurs</code></td>
+<td>ODbL</td>
+<td>historical</td>
+</tr>
+<tr>
+<td>Ridership, stops, lines</td>
+<td>IDFM open data <code>validations-reseau-ferre-nombre-validations-par-jour-&lt;quarter&gt;</code>, <code>zones-d-arrets</code>, <code>referentiel-des-lignes</code></td>
+<td>ODbL or Licence Ouverte v2.0 (check each file)</td>
+<td>historical (quarterly files)</td>
+</tr>
+<tr>
+<td>Events</td>
+<td>Paris Data <code>que-faire-a-paris-</code></td>
+<td>ODbL</td>
+<td>historical</td>
+</tr>
+<tr>
+<td>Weather, air quality</td>
+<td>Open-Meteo APIs</td>
+<td>CC BY 4.0, free for non-commercial use, 10 000 calls per day per IP address</td>
+<td>historical</td>
+</tr>
+</tbody>
+</table>
+<p>Portals: Paris Data = <code>https://opendata.paris.fr</code>, IDFM = <code>https://data.iledefrance-mobilites.fr</code>. National portal for other domains: <code>https://www.data.gouv.fr</code>.</p>
+<h2>9. Deliverables (Fri 19/02, 23:59, by e-mail to Thibaut)</h2>
+<ol>
+<li><strong>Products</strong>: live output ports in <code>grp_&lt;group&gt;_out</code> with their contracts in the registry and the catalog.</li>
+<li><strong>Repositories</strong> (tag <code>v-final</code>): code, tests, CI, <code>README.md</code> (one-command rebuild), <code>CONTRIBUTIONS.md</code> (who did what, one line per piece of work with links to commits, PRs, reviews or council minutes, signed by both students; template given), <code>AI_LOG.md</code>.</li>
+<li><strong>Report</strong> (≤ 8 pages, PDF): domain map of your mesh, one product sheet per product, ≥ 5 decision records (choice, rejected alternative, reason), collaboration retrospective.</li>
+<li><strong>Governance pairs</strong> add the <strong>mesh scorecard</strong> of their mesh (1 page), measured the same way in the three meshes: products live with a valid contract; consumption links really used (merged access grants read by a model); share of freshness SLAs met over the last week; incidents opened, closed and median time to close; breaking changes shipped as a new major version; council rules voted and automated; onboarding time measured by another pair (platform). Thibaut checks it against the registries: it is the main evidence of the <strong>mesh mark</strong> (§10), so every pair of the mesh has an interest in it.</li>
+<li><strong>Demo video</strong> (one per pair, <strong>8 min max</strong>): your products and your use case running on the mesh; <strong>each of the two students presents about half</strong> (their own part), and says their name when they start.</li>
+</ol>
+<p>The e-mail contains the links (repositories, video, report); one e-mail per pair.</p>
+<h2>10. Grading (details in the rubric)</h2>
+<ul>
+<li><strong>The project is 100% of the module mark.</strong> Your mark has three parts:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Weight</th>
+<th>Same for</th>
+<th>What it measures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Mesh mark /20</strong></td>
+<td><strong>30%</strong></td>
+<td>the 10 students of your mesh</td>
+<td>the result of the whole mesh: products that really consume each other, a council whose governance works, contracts kept, an end-to-end use case on the mesh</td>
+</tr>
+<tr>
+<td><strong>Pair mark /20</strong></td>
+<td><strong>40%</strong></td>
+<td>the two students of your pair</td>
+<td>data product quality 4 · contract and lifecycle 3 · governance contribution and compliance 2 · consuming others' products (value) 3 · engineering quality 3 · documentation and decisions 2 · final demo video 3</td>
+</tr>
+<tr>
+<td><strong>Individual mark /20</strong></td>
+<td><strong>30%</strong></td>
+<td>you</td>
+<td><strong>your lines in <code>CONTRIBUTIONS.md</code></strong> (a real, evidenced share of the pair's work, including reviews, incidents and council work) and <strong>your half of the video</strong> (you explain your own part: what, why, one trade-off, how you checked any AI-written part)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Why a mesh mark:</strong> a mesh only works if every pair helps the others: answering access requests, keeping contracts, showing up at the council. The mesh mark is given against the rubric, not by ranking the three meshes.</li>
+<li><strong>There is no peer rating.</strong> If your <code>CONTRIBUTIONS.md</code> lines are not backed by the repository, or you cannot explain the part you claim, the mesh and pair parts of your mark are capped (rubric §3). If the school asks for an oral exam, a short individual viva may replace the video half.</li>
+<li>The rubric, with level descriptors and worked examples, is shared with this brief.</li>
+</ul>
+<h2>11. AI policy</h2>
+<ul>
+<li><strong>Allowed</strong>: use any AI assistant for code, SQL, tests, docs, contract drafts and debugging.</li>
+<li><strong>Logged</strong>: one line per significant use in <code>AI_LOG.md</code> (date, who, tool, what for, what you kept, how you checked it).</li>
+<li><strong>Explained</strong>: you must be able to explain any part of your repository, including AI-written parts (in a pair, including your partner's parts); Thibaut may ask any student about any line, in class or by e-mail. What you cannot explain is not credited to you.</li>
+<li><strong>Not allowed</strong>: a <code>CONTRIBUTIONS.md</code> line that claims work you did not do or did not check; pasting credentials or other pairs' non-public material into an AI service.</li>
+</ul>
+<h2>12. Rules of the road</h2>
+<ul>
+<li>Never commit a credential. There is no key to commit: you use your own Google login.</li>
+<li>Only output ports are consumed across pairs. Internal tables are private.</li>
+<li>Be a good producer: answer access PRs and incidents within 2 working days.</li>
+<li>Questions: by e-mail to the teacher (address given in class) until the mesh registries are open; then open an issue in your mesh's registry with the label <code>question</code> (answers visible to all); your council answers it first. If it blocks you and the council cannot answer, the governance pair escalates it to Thibaut by e-mail (§5). Private matters always by e-mail.</li>
+</ul></body></html>

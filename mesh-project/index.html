@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Data Mesh project: the kit</title><link rel="icon" href="data:,"><style>
+:root{--ink:#0F2A3D;--teal:#0E8F82;--link:#6246EA;--canvas:#F4F8F9}
+*{box-sizing:border-box}
+body{margin:0;font-family:Carlito,Calibri,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--canvas);line-height:1.5}
+.aurora{position:fixed;inset:-20%;z-index:-1;filter:blur(60px);opacity:.55;
+ background:radial-gradient(40% 35% at 20% 25%,#8EE3D6 0,transparent 70%),radial-gradient(35% 30% at 80% 20%,#B9AEFF 0,transparent 70%),
+ radial-gradient(40% 35% at 60% 85%,#9AD0F5 0,transparent 70%);animation:drift 24s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(4%,-3%) scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.aurora{animation:none}}
+main{max-width:880px;margin:0 auto;padding:56px 24px 32px}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--teal);text-transform:uppercase}
+h1{font-size:40px;line-height:1.15;margin:.2em 0 .3em}
+h2{font-size:24px;margin:1.6em 0 .4em}
+p.lead{font-size:19px;max-width:44em}
+a{color:var(--link)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;margin-top:28px}
+.card{display:block;text-decoration:none;color:var(--ink);background:#fffc;border:1px solid #D5E2E8;border-radius:18px;padding:20px 22px;
+ box-shadow:0 8px 24px #0f2a3d14;transition:transform .15s,box-shadow .15s;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;height:4px;width:28%;background:linear-gradient(90deg,var(--teal),var(--link));border-radius:0 4px 4px 0}
+.card:hover{transform:translateY(-2px);box-shadow:0 12px 30px #0f2a3d22}
+.card b{display:block;font-size:20px;margin-bottom:6px}
+.card span{font-size:15px;color:#3C5A6B}
+dl dt{font-weight:700;margin-top:14px}
+dl dd{margin:2px 0 0 0}
+code{font-family:Menlo,Consolas,monospace;font-size:.9em;background:#E8EEF1;padding:1px 4px;border-radius:4px}
+footer{max-width:880px;margin:0 auto;padding:18px 24px 40px;font-size:13px;color:#5B7384;border-top:1px solid #D5E2E8}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{border:1px solid #D5E2E8;padding:4px 8px;text-align:left;vertical-align:top;background:#fffc}
+</style></head><body><div class="aurora" aria-hidden="true"></div><main>
+<div class="kicker">Data Mesh project · kit overview</div>
+<h1>The Data Mesh project kit</h1>
+<p class="lead">You build one data mesh per third of the class: pairs own domains, publish data products with
+contracts, and consume the products of other pairs. Read the <a href="brief/">brief</a> first
+(<a href="brief/BRIEF.pdf">PDF</a>); this page says what the three tools of the kit are for.</p>
+<h2>1. The template repository: one data product = one repository</h2>
+<p>Every data product starts from a small template repository: a dbt project on DuckDB for local work (one staging model,
+one output-port model with an enforced model contract and tests), one Airflow DAG that runs it, one data contract in the
+<b>Open Data Contract Standard</b> (ODCS v3.2.0) with a check script, and a CI that runs it all on every push
+(<code>make ci</code>). The platform pair of each mesh turns it into the platform of its mesh (BigQuery output port,
+shared CI, conventions, onboarding).</p>
+<h2>2. The mesh registry: the shared Git repository of a mesh</h2>
+<p>Each mesh has one registry repository. It holds the contract of every output port (<code>products/&lt;pair&gt;/</code>),
+the access requests between pairs (<code>access/</code>: merged = granted), the council decision records
+(<code>decisions/</code>) and the minutes of every council (<code>councils/</code>). Its CI validates every pull request:
+contract schema, ownership, access rules, shared keys, the exact source and licence of every product, council minutes.
+A pull request that breaks a rule cannot be merged.</p>
+<p>Try it on the public test registry:
+<a href="https://github.com/grooptown-data-courses/mesh-registry-test">github.com/grooptown-data-courses/mesh-registry-test</a>
+(the real registries of the three meshes are made on the day the pairs are formed).</p>
+<h2>3. The council: federated governance, run by the students</h2>
+<p>Each mesh holds a short council every week, chaired by its governance pair: a round of the pairs (what is live,
+what is blocked), the decisions to take (new rule, contract change, incident), each written as a decision record.
+The minutes are merged in the registry within 24 hours; the teacher reads them and answers blocking questions.</p>
+<h2>Milestones in one line</h2>
+<dl>
+ <dt>M0, design workshop</dt><dd>pairs, meshes and tracks formed; charter pull request merged in the registry.</dd>
+ <dt>M1, contracts</dt><dd>first contracts in the registry, mock output ports so that consumers can start.</dd>
+ <dt>M2, live mesh</dt><dd>contracts active, real products live, at least one consumption working, CI green.</dd>
+ <dt>Final hand-in</dt><dd>tagged repositories, report, demo video, contribution log; the three meshes are compared.</dd>
+</dl>
+<p>Dates, scope per track and grading: see the <a href="brief/">brief</a>.</p></main><footer>© 2027 Thibaut de Broca. Course material shared for teaching; no open licence chosen yet. Product names and logos belong to their owners (used to name the products only); picture credits: <a href="../CREDITS.html">credits</a>.</footer></body></html>

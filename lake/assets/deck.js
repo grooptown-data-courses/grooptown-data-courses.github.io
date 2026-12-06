@@ -1,0 +1,877 @@
+
+(() => {
+  "use strict";
+  const Q = new URLSearchParams(location.search);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches || Q.has("static");
+  const R = Math.random, $ = s => document.querySelector(s);
+
+  const SCHOOL_NAMES = { rodez: "Rodez", telecom: "Telecom", isep: "ISEP" };
+  const PUBLIC = document.body.hasAttribute("data-public");
+  const SCHOOL = !PUBLIC && SCHOOL_NAMES[(Q.get("school") || "").toLowerCase()] ? Q.get("school").toLowerCase() : "";
+  const TEACHER = Q.has("teacher") && !PUBLIC, NO_NOTES = PUBLIC || (!!SCHOOL && !TEACHER);
+  const PRESENTER = Q.has("presenter") && !NO_NOTES, PRINT = Q.has("print");
+  if (SCHOOL) {
+    document.querySelectorAll(".slide").forEach(s => { if (!s.dataset.for.split(" ").includes(SCHOOL)) s.remove(); });
+    if (NO_NOTES) { document.querySelectorAll(".notes").forEach(n => n.remove()); $("#notes").remove(); document.body.classList.add("student"); }
+    document.querySelectorAll(".slide").forEach((s, i) => { s.dataset.orig = s.dataset.n; s.dataset.n = i + 1; scrubSchool(s); });
+    const fr = $("#foot .fr"); fr.textContent = fr.textContent.replace(/^Telecom Paris.*(\d{4})\s*$/, "$1");
+  }
+  function scrubSchool(s) {
+    const Me = SCHOOL_NAMES[SCHOOL], me = SCHOOL, cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+    const fix = t => t
+      .replace(/ADVANCED · TELECOM/g, "ADVANCED")   // kicker of decks built before work-65 (now plain "ADVANCED")
+      .replace(/^Telecom warm-up/, "Warm-up").replace(/^Telecom, flipped:/, "Flipped:")
+      .replace(/\s*\((?:Rodez, ISEP, base of Telecom)\)/, "")
+      .replace(/\s*\(Telecom: ([^)]*)\)/, (m, a) => me === "telecom" ? " (" + cap(a) + ")" : "")
+      .replace(/^Telecom Paris 04\/01.*(\d{4})\s*$/, "$1");
+    const textNodes = el => { const out = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (w.nextNode()) out.push(w.currentNode); return out; };
+    const setText = (p, t) => { const ns = textNodes(p); if (ns.length) { ns[0].nodeValue = t; ns.slice(1).forEach(n => n.nodeValue = ""); } };
+    const stage = s.querySelector(".stage");
+    textNodes(stage).forEach(n => { const v = fix(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; });
+    for (const p of [...stage.querySelectorAll("p, li")]) {
+      const t = p.textContent;
+      let m;
+      if (/^ADVANCED$/.test(t.split(" (")[0].trim()) && me === "rodez") { p.remove(); continue; }          // legend line of an audience without advanced slides
+      if ((m = t.match(/^(Rodez|Telecom|ISEP) · (.*)$/s))) { if (m[1] === Me) setText(p, m[2]); else p.remove(); continue; }
+      if (/^(Rodez|Telecom|ISEP)\b.*≈/.test(t)) {                           // "Rodez ≈ 15 min · Telecom ≈ 5 min (skim)"
+        const seg = t.split(" · ").find(x => x.startsWith(Me + " ≈"));
+        if (seg) setText(p, seg.slice(Me.length + 1).trim()); else p.remove();
+        continue;
+      }
+      if (/^Rodez: /.test(t)) { setText(p, t.replace(/^Rodez: /, "")); continue; }
+      if (/^Design \(Telecom\)/.test(t)) {                                                                    // learning outcome 5 (box, number, text)
+        if (me === "telecom") setText(p, t.replace("(Telecom) ", ""));
+        else { const sh = p.closest(".sh"), a = sh.previousElementSibling, b = a && a.previousElementSibling; [sh, a, b].forEach(x => x && x.remove()); }
+        continue;
+      }
+      if (/(^|· )(Rodez afternoon|Telecom 20\/01):/.test(t)) {                                                  // bridge line under the two lab cards
+        const seg = t.split(" · ").find(x => x.startsWith(Me)) || "";
+        setText(p, seg.replace(/^Rodez afternoon:/, "Afternoon:").replace(/^Telecom (\d\d\/\d\d):/, "$1:")); continue;
+      }
+    }
+    if (/^Next: the system-design lab/.test(s.dataset.title)) {                                                  // two lab cards side by side: keep ours, on the left
+      const boxes = [...stage.querySelectorAll(".sh")].filter(b => parseFloat(b.style.top) > 1.9 && parseFloat(b.style.top) < 5);
+      const right = boxes.filter(b => parseFloat(b.style.left) > 6);
+      (me === "telecom" ? boxes.filter(b => !right.includes(b)) : right).forEach(b => b.remove());
+      if (me === "telecom") right.forEach(b => { b.style.left = (parseFloat(b.style.left) - 6.1165) + "in"; });
+      stage.querySelectorAll("p").forEach(p => { if (!p.textContent.trim()) p.remove(); });
+    }
+    s.dataset.title = fix(s.dataset.title || ""); s.setAttribute("aria-label", "Slide " + (s.dataset.label || s.dataset.n) + ": " + s.dataset.title);
+  }
+  const all = [...document.querySelectorAll(".slide")];
+  const lab = s => s.dataset.label || s.dataset.n, LABELS = all.some(s => s.dataset.label);
+  const frame = $("#frame"), view = $("#view"), counter = $("#counter"), TOTAL = all.length;
+  let showHidden = false, order = [], cur = 0;           // order = indexes into `all` that navigation visits
+  const IN = 96;                                        // CSS px per inch (stage = 13.333 x 7.5 in)
+  const SW = 13.3333 * IN, SH = 7.5 * IN;
+
+  function buildOrder() {
+    order = all.map((_, i) => i).filter(i => !all[i].dataset.hidden);
+    if (showHidden) order = order.concat(all.map((_, i) => i).filter(i => all[i].dataset.hidden));
+  }
+  buildOrder();
+
+  if (!(window.CSS && CSS.registerProperty)) document.documentElement.classList.add("no-prop");
+
+  let scale = 1, offX = 0, offY = 0;
+  function fit() {
+    const vr = view.getBoundingClientRect(), vw = vr.width, vh = vr.height;   // work-118: fractional px, so the slide never spills under a docked panel
+    scale = Math.min(vw / SW, vh / SH); offX = (vw - SW * scale) / 2; offY = (vh - SH * scale) / 2;
+    frame.style.transform = `translate(${offX}px, ${offY}px) scale(${scale})`;
+  }
+  const vx = x => view.getBoundingClientRect().left + offX + x * IN * scale;
+  const vy = y => offY + y * IN * scale;
+
+  const lv = $("#lava"), lx = lv.getContext("2d", { alpha: false }), LW = 200, LH = 112;
+  lv.width = LW; lv.height = LH;
+  const COLS = ["34,197,94", "20,184,166", "56,189,248", "139,92,246", "20,184,166"];
+  const L_HERO = [[.80, .25], [.95, .75], [.62, .90], [.70, .45], [1.0, .05]];
+  const L_SECTION = [[.75, .15], [.98, .55], [.70, .95], [.88, .35], [1.0, .85]];
+  const L_CONTENT = [   // colour stays at the edges, around the sheet, so the text area stays calm
+    [[.98, .08], [1.02, .92], [-.02, .98], [.50, -.06], [.02, .04]],
+    [[.95, .95], [1.02, .30], [.02, .60], [.30, 1.04], [.70, -.05]],
+    [[.04, .10], [.98, .50], [.60, 1.05], [.30, -.05], [1.0, .02]],
+  ];
+  const layoutFor = s => s.classList.contains("hero") ? (+s.dataset.n === 1 ? L_HERO : L_SECTION) : L_CONTENT[+s.dataset.n % 3];
+  const blobs = COLS.map((c, i) => ({ c, x: .5, y: .5, ax: .5, ay: .5, r: .30 + (i % 3) * .07, ph: i * 1.7, fx: .13 + i * .021, fy: .11 + i * .017, k: 1, ak: 1 }));
+  let lavaOn = true;
+  function drawLava(t) {
+    lx.fillStyle = "#F4F8F9"; lx.fillRect(0, 0, LW, LH);
+    for (const b of blobs) {
+      const x = (b.x + Math.sin(t * b.fx * 1.6 + b.ph) * .20 * b.k + Math.sin(t * .31 + b.ph * 2.1) * .05) * LW,
+            y = (b.y + Math.cos(t * b.fy * 1.6 + b.ph * 1.3) * .22 * b.k + Math.cos(t * .27 + b.ph) * .05) * LH,
+            breath = Math.sin(t * .9 + b.ph), r = (b.r + breath * .09) * LW * (.6 + .4 * b.k), a = (1 + breath * .22) * (.55 + .45 * b.k);
+      const g = lx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${b.c},${.55 * a})`); g.addColorStop(.55, `rgba(${b.c},${.22 * a})`); g.addColorStop(1, `rgba(${b.c},0)`);
+      lx.fillStyle = g; lx.fillRect(0, 0, LW, LH);
+    }
+  }
+
+  const sv = $("#swarm"), sx = sv.getContext("2d"), DOTC = [[22,163,74], [14,143,130], [2,132,199], [124,58,237]];
+  let W = 0, H = 0, dots = [], swarmOn = true, dim = 1, dimT = 1;
+  const mouse = { x: -9999, y: -9999 }, PUSH_R = 150;
+  function resize() {
+    fit();
+    const DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    sv.width = W * DPR; sv.height = H * DPR; sx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const n = Math.max(100, Math.min(320, Math.round(W * H / 3400)));
+    while (dots.length < n) { const c = DOTC[(R() * 4) | 0]; dots.push({ x: R() * W, y: R() * H, vx: 0, vy: 0, tx: 0, ty: 0, r: 1.5 + R() * 2, col: `rgba(${c},`, a: .5 + R() * .4, ph: R() * 6.283, f: .6 + R() * .8, delay: 0 }); }
+    dots.length = n; setTargets(false);
+  }
+  function region(s) {                                  // where the hero shape is drawn (stage inches -> px)
+    const [x0, y0, x1, y1] = +s.dataset.n === 1 ? [8.9, 2.75, 12.85, 5.75] : [8.2, 0.9, 12.85, 6.3];
+    return { x: vx(x0), y: vy(y0), w: (x1 - x0) * IN * scale, h: (y1 - y0) * IN * scale };
+  }
+  function fillPts(pts, n) {
+    if (!pts.length) pts = [[W / 2, H / 2]];
+    for (let i = pts.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
+    return Array.from({ length: n }, (_, i) => { const p = pts[i % pts.length]; return [p[0] + (R() - .5) * 3, p[1] + (R() - .5) * 3]; });
+  }
+  function shapePoints(s, n) {
+    const kind = s.dataset.shape || "frame", out = [];
+    if (kind === "frame") {                             // content slide: dots rest along the sheet border, dimmed
+      const x0 = vx(.14), y0 = vy(.16), x1 = vx(13.3333 - .14), y1 = vy(7.5 - .5), per = 2 * ((x1 - x0) + (y1 - y0));
+      for (let i = 0; i < n; i++) {
+        let d = (i / n + R() * .004) * per, x, y, o = (R() - .5) * 14;
+        if (d < x1 - x0) { x = x0 + d; y = y0 + o; } else if ((d -= x1 - x0) < y1 - y0) { x = x1 + o; y = y0 + d; }
+        else if ((d -= y1 - y0) < x1 - x0) { x = x1 - d; y = y1 + o; } else { d -= x1 - x0; x = x0 + o; y = y1 - d; }
+        out.push([x, y]);
+      }
+      return out;
+    }
+    const g = region(s);
+    if (kind.startsWith("word:")) {
+      const word = kind.slice(5), oc = document.createElement("canvas"), sc = .25, o = oc.getContext("2d");
+      oc.width = Math.max(4, Math.ceil(g.w * sc)); oc.height = Math.max(4, Math.ceil(g.h * sc));
+      let size = oc.height * .62; const font = sz => `800 ${sz}px DeckSans, Calibri, "Segoe UI", Arial, sans-serif`; o.font = font(size);
+      const mw = o.measureText(word).width; if (mw > oc.width * .95) { size *= oc.width * .95 / mw; o.font = font(size); }
+      o.textAlign = "center"; o.textBaseline = "middle"; o.fillText(word, oc.width / 2, oc.height / 2);
+      const d = o.getImageData(0, 0, oc.width, oc.height).data, pts = [];
+      for (let y = 0; y < oc.height; y++) for (let x = 0; x < oc.width; x++) if (d[(y * oc.width + x) * 4 + 3] > 128) pts.push([g.x + x / sc, g.y + y / sc]);
+      return fillPts(pts, n);
+    }
+    if (kind === "scatter" || kind === "stream") {      // a flow of dots from left to right, like events in a stream
+      for (let i = 0; i < n; i++) { const lane = i % 5, t = R(); out.push([g.x + t * g.w, g.y + g.h * (.18 + lane * .16) + Math.sin(t * 9 + lane) * g.h * .03]); }
+    } else if (kind === "grid") {                       // 3 buckets of objects
+      const cols = 3, gap = g.w * .06, bw = (g.w - gap * 2) / cols, side = Math.ceil(Math.sqrt(Math.ceil(n / cols))), st = bw / side;
+      for (let i = 0; i < n; i++) { const b = i % cols, k = (i / cols) | 0; out.push([g.x + b * (bw + gap) + (k % side + .5) * st, g.y + g.h * .25 + ((k / side) | 0) * st]); }
+    } else if (kind === "layers") {                     // stacked zones (raw / clean / curated / serve)
+      const L = 4;
+      for (let i = 0; i < n; i++) { const l = i % L, t = R(); out.push([g.x + g.w * (.05 + .9 * t), g.y + g.h * (.14 + l * .22) + (R() - .5) * g.h * .07]); }
+    } else {                                            // ring
+      const cx = g.x + g.w / 2, cy = g.y + g.h / 2, rr = Math.min(g.w, g.h) * .40;
+      for (let i = 0; i < n; i++) { const a = i / n * 6.283, inner = i % 5 === 0, m = inner ? 5 : 1, k = inner ? .55 : 1;
+        out.push([cx + Math.cos(a * m) * rr * k + (R() - .5) * 8, cy + Math.sin(a * m) * rr * k + (R() - .5) * 8]); }
+    }
+    return out;
+  }
+  function setTargets(animate) {
+    if (!dots.length) return;
+    const s = all[order[cur]], pts = shapePoints(s, dots.length), cx = W * .6, cy = H * .5, ang = (x, y) => Math.atan2(y - cy, x - cx);
+    const ds = dots.slice().sort((a, b) => ang(a.x, a.y) - ang(b.x, b.y)); pts.sort((a, b) => ang(a[0], a[1]) - ang(b[0], b[1]));
+    ds.forEach((d, k) => { d.tx = pts[k][0]; d.ty = pts[k][1]; d.delay = animate ? (k / ds.length) * 18 + R() * 10 : 0; });
+    dimT = s.classList.contains("hero") ? 1 : .35;
+    if (!animate || reduced) { for (const d of dots) { d.x = d.tx; d.y = d.ty; d.vx = d.vy = 0; } dim = dimT; }
+  }
+  function drawSwarm(t) {
+    sx.clearRect(0, 0, W, H); if (!swarmOn) return;
+    sx.globalAlpha = dim;
+    for (const d of dots) { sx.fillStyle = d.col + d.a + ")"; sx.beginPath();
+      sx.arc(d.x + (reduced ? 0 : Math.sin(t * .03 * d.f + d.ph) * 1.2), d.y + (reduced ? 0 : Math.cos(t * .027 * d.f + d.ph) * 1.2), d.r, 0, 6.283); sx.fill(); }
+    sx.globalAlpha = 1;
+  }
+
+  let raf = 0, last = 0, time = 0, lavaT = 0, acc = 0, idle = 0, lastInput = performance.now();
+  function loop(now) {
+    raf = requestAnimationFrame(loop);
+    const ms = last ? Math.min(100, now - last) : 16.7; last = now;
+    const budget = idle <= 30 ? 0 : (now - lastInput > 30000 ? 80 : 29);
+    if (budget) { acc += ms; if (acc < budget) return; }
+    const dtMs = budget ? acc : ms; acc = 0;
+    const dt = Math.min(2.5, dtMs / 16.67); time += dt; lavaT += dtMs / 1000;
+    let moving = 0;
+    for (const d of dots) {
+      if (d.delay > 0) d.delay -= dt;
+      else { const dx = d.tx - d.x, dy = d.ty - d.y; d.vx += dx * .010 * dt - dy * .0022 * dt; d.vy += dy * .010 * dt + dx * .0022 * dt; }
+      d.vx *= Math.pow(.88, dt); d.vy *= Math.pow(.88, dt);
+      const mx = d.x - mouse.x, my = d.y - mouse.y, md = Math.hypot(mx, my);
+      if (md < PUSH_R && md > .5) { const f = Math.pow(1 - md / PUSH_R, 2) * 2.4 * dt; d.vx += mx / md * f; d.vy += my / md * f; }
+      const sp = Math.hypot(d.vx, d.vy); if (sp > 9) { d.vx *= 9 / sp; d.vy *= 9 / sp; }
+      d.x += d.vx * dt; d.y += d.vy * dt; if (sp > .12 || d.delay > 0) moving++;   // pushed dots near a still pointer jitter: not "moving"
+    }
+    dim += (dimT - dim) * Math.min(1, .05 * dt);
+    idle = moving ? 0 : idle + 1;
+    const k = 1 - Math.pow(.25, dtMs / 1000);
+    for (const b of blobs) { b.x += (b.ax - b.x) * k; b.y += (b.ay - b.y) * k; b.k += (b.ak - b.k) * k; }
+    if (lavaOn) drawLava(lavaT);
+    drawSwarm(time); fpsTick(now);
+  }
+  const animating = () => !reduced && !PRINT && (lavaOn || swarmOn);
+  function start() { if (animating() && !raf && !document.hidden) { last = 0; idle = 0; raf = requestAnimationFrame(loop); } }
+  function stop() { cancelAnimationFrame(raf); raf = 0; }
+  function staticFrame() { blobs.forEach(b => { b.x = b.ax; b.y = b.ay; b.k = b.ak; }); dim = dimT; for (const d of dots) { d.x = d.tx; d.y = d.ty; } drawLava(0); drawSwarm(0); }
+  document.addEventListener("visibilitychange", () => document.hidden ? stop() : start());
+
+  const showFps = Q.has("fps"), fpsEl = $("#fps");
+  let frames = 0, fpsT = 0; window.__frames = 0; if (showFps) fpsEl.style.display = "block";
+  function fpsTick(now) { window.__frames++; frames++; if (now - fpsT > 1000) { if (showFps) fpsEl.textContent = frames + " fps · " + dots.length + " dots"; frames = 0; fpsT = now; } }
+
+  function loadImg(s) { s.querySelectorAll("img[data-src]").forEach(im => { if (!im.getAttribute("src")) im.src = im.dataset.src; }); }
+  function loadAll() { all.forEach(loadImg); }
+
+  const notesEl = $("#notes"), nText = $("#ntext"), nTitle = $("#ntitle"), nMin = $("#nmin"), nPlan = $("#nplan"), nClock = $("#nclock"), nNext = $("#nnext"), nPause = $("#npause");
+  let notesOpen = PRESENTER, t0 = 0, pausedAt = 0;   // pausedAt: performance.now() when the timer was paused (0 = running)
+  const planned = new Map(); {                          // planned minutes elapsed when a slide starts (visible slides, section totals excluded)
+    let acc2 = 0; all.forEach(s => { planned.set(s, acc2); const mn = (SCHOOL === "rodez" && s.dataset.minRodez) || s.dataset.min; if (!s.dataset.hidden && !s.dataset.sectime && mn) acc2 += +mn; });
+    planned.set("end", acc2);
+  }
+  const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+  function tick() {
+    if (!notesOpen) return;
+    if (!t0) { nClock.textContent = "00:00"; nPlan.textContent = "timer starts on the next slide change"; nPlan.className = ""; return; }
+    const el = (pausedAt || performance.now()) - t0, s = all[order[cur]], plan = planned.get(s) || 0, diff = el / 60000 - plan;
+    nClock.textContent = mmss(el);
+    nPlan.textContent = (pausedAt ? "⏸ paused · " : "") + `plan here: ${Math.round(plan)} of ${Math.round(planned.get("end"))} min · ` + (Math.abs(diff) < 1 ? "on time" : diff > 0 ? `${Math.round(diff)} min late` : `${Math.round(-diff)} min early`);
+    nPlan.className = Math.abs(diff) < 1 ? "" : diff > 0 ? "late" : "early";
+    nClock.classList.toggle("paused", !!pausedAt); if (nPause) nPause.textContent = pausedAt ? "resume" : "pause";
+  }
+  function togglePause() {                              // the break does not count: on resume the start time moves forward by the pause length
+    if (!t0) return; const now = performance.now();
+    if (pausedAt) { t0 += now - pausedAt; pausedAt = 0; } else pausedAt = now;
+    tick();
+  }
+  setInterval(tick, 1000);
+  function renderNotes() {
+    const s = all[order[cur]];
+    nTitle.textContent = lab(s) + ". " + (s.dataset.title || "");
+    const mn = (SCHOOL === "rodez" && s.dataset.minRodez) || s.dataset.min;
+    nMin.textContent = mn ? `⏱ ${mn} min${s.dataset.sectime ? " (whole part)" : ""}` : "";
+    nText.innerHTML = s.querySelector(".notes").innerHTML;   // HTML built by build_web.py from the PPTX runs (escaped there)
+    const nx = all[order[cur + 1]];
+    nNext.textContent = nx ? `Next: ${lab(nx)}. ${nx.dataset.title || ""}` : "Last slide";
+    tick();
+  }
+  function setNotes(open) {
+    if (NO_NOTES) return;
+    notesOpen = open;
+    if (open) renderNotes();
+    layout();
+  }
+  function setReview(open) { if (!REV) return; rvOpen = open; layout(); }
+  const NW_KEY = "lh-web-deck-notes-w:" + (PRESENTER ? "presenter" : "view"), RW_KEY = "lh-web-deck-review-w", FW_KEY = "lh-web-deck-voice-w";
+  const PANEL = { notes: { key: NW_KEY, def: PRESENTER ? 48 : 34, min: 18, max: 75 }, rv: { key: RW_KEY, def: 26, min: 16, max: 50 },
+                  fb: { key: FW_KEY, def: 300, min: 220, max: 520, px: true } };
+  const SLIDE_MIN = 30, rvEl = $("#rv"), fbEl = $("#fb");
+  let rvOpen = false, fbOpen = false, live = { notes: null, rv: null, fb: null }, dragP = "";
+  function storedW(p) { const c = PANEL[p]; let v = NaN; try { v = parseFloat(localStorage.getItem(c.key)); } catch (e) {} return v >= c.min && v <= c.max ? v : c.def; }
+  function widths() {                                   // effective widths: notes / review in vw, voice notes in px (0 = closed)
+    const full = !!document.fullscreenElement;
+    const nOn = notesOpen && !NO_NOTES && !!notesEl, rOn = rvOpen && !!REV && !full, fOn = fbOpen && !!FB && !full;
+    let nw = nOn ? (live.notes ?? storedW("notes")) : 0, rw = rOn ? (live.rv ?? storedW("rv")) : 0;
+    let fw = fOn ? Math.min(live.fb ?? storedW("fb"), Math.max(160, innerWidth * .35)) : 0;   // never more than 35 % of the window
+    const room = 100 - SLIDE_MIN - fw / innerWidth * 100;
+    if (nw && rw && nw + rw > room) {                   // the panel being dragged wins, the other one gives way
+      if (dragP === "rv") { nw = Math.max(PANEL.notes.min, room - rw); rw = room - nw; }
+      else { rw = Math.max(PANEL.rv.min, room - nw); nw = room - rw; }
+    } else if (nw + rw > room) { if (nw) nw = Math.max(PANEL.notes.min, room); else rw = Math.max(PANEL.rv.min, room); }
+    return { nw, rw, fw };
+  }
+  function layout() {
+    const { nw, rw, fw } = widths(), R2 = document.documentElement.style;
+    R2.setProperty("--notes-w", nw ? nw.toFixed(1) + "vw" : "0px");
+    R2.setProperty("--rv-w", rw ? rw.toFixed(1) + "vw" : "0px");
+    R2.setProperty("--fb-w", fw ? Math.round(fw) + "px" : "0px");
+    if (notesEl) notesEl.hidden = !nw;
+    if (rvEl) rvEl.hidden = !rw;
+    if (fbEl && FB) fbEl.hidden = !fw;
+    const open = [[fbEl, fw], [notesEl, nw], [rvEl, rw]].filter(([el, w]) => el && w).map(([el]) => el);
+    open.forEach((el, i) => el.style.setProperty("--slot", i)); R2.setProperty("--nslots", Math.max(1, open.length));   // < 900 px: stacked
+    document.body.classList.toggle("panels", !!open.length); document.body.classList.toggle("both", open.length > 1);
+    const bn = $("#bnotes"), br = $("#breview"), bv = $("#bvoice");
+    if (bn) { bn.classList.toggle("on", !!nw); bn.setAttribute("aria-pressed", String(!!nw)); }
+    if (br) { br.classList.toggle("on", !!rw); br.setAttribute("aria-pressed", String(!!rw)); }
+    if (bv) { bv.classList.toggle("on", !!fw); bv.setAttribute("aria-pressed", String(!!fw)); }
+    if (fw && FB) FB.render();
+    const badge = $("#rvbadge"), slot = $("#rvslot");  // review panel open: the "changed" badge sits in its header, not over the slide
+    if (badge && slot) { if (rw && badge.parentNode !== slot) slot.append(badge); else if (!rw && badge.parentNode === slot) document.body.append(badge); }
+    if (rw && REV) REV.render();
+    resize(); if (reduced) staticFrame(); else idle = 0;
+  }
+  document.addEventListener("fullscreenchange", layout);
+  function grip(el, p) {
+    if (!el) return;
+    let pend = 0;
+    const later = () => { if (!pend) pend = requestAnimationFrame(() => { pend = 0; layout(); }); };
+    const open = () => p === "notes" ? notesOpen : p === "rv" ? rvOpen : fbOpen;
+    el.addEventListener("pointerdown", e => { if (!open() || innerWidth < 900) return; e.preventDefault(); dragP = p; el.setPointerCapture(e.pointerId);
+      el.classList.add("drag"); document.body.classList.add("nresizing"); });
+    el.addEventListener("pointermove", e => { if (dragP !== p) return;
+      const c = PANEL[p];
+      if (p === "fb") {                                 // left panel: its width is the pointer x (widths() keeps the slide >= 30 vw)
+        live.fb = Math.max(c.min, Math.min(c.max, e.clientX)); later(); return;
+      }
+      const right = p === "notes" ? widths().rw / 100 * innerWidth : 0;   // the notes sit left of the review panel
+      live[p] = Math.max(c.min, Math.min(c.max, (innerWidth - right - e.clientX) / innerWidth * 100)); later(); });
+    const end = e => { if (dragP !== p) return;
+      el.classList.remove("drag"); document.body.classList.remove("nresizing");
+      try { el.releasePointerCapture(e.pointerId); } catch (x) {}
+      const w = widths(); dragP = ""; live = { notes: null, rv: null, fb: null };
+      try { if (w.nw) localStorage.setItem(PANEL.notes.key, w.nw.toFixed(1)); if (w.rw) localStorage.setItem(PANEL.rv.key, w.rw.toFixed(1));
+            if (w.fw && p === "fb") localStorage.setItem(PANEL.fb.key, String(Math.round(w.fw))); } catch (x) {}
+      layout(); };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+    el.addEventListener("dblclick", e => { e.preventDefault(); try { localStorage.removeItem(PANEL[p].key); } catch (x) {} layout(); });
+    el.addEventListener("click", e => e.stopPropagation());
+  }
+  grip($("#ngrip"), "notes"); grip($("#rvgrip"), "rv"); grip($("#fbgrip"), "fb");
+  function setVoice(open) { if (!FB) return; fbOpen = open; if (!open) FB.stop(); layout(); }
+
+  let bc = null; try { bc = new BroadcastChannel("lh-web-deck"); } catch (e) { bc = null; }
+  let fromRemote = false;
+  function send(n) {
+    const msg = { n, from: PRESENTER ? "presenter" : "audience", at: Date.now() };
+    try { if (bc) bc.postMessage(msg); } catch (e) {}
+    try { localStorage.setItem("lh-web-deck-nav", JSON.stringify(msg)); } catch (e) {}
+  }
+  function onRemote(msg) { if (!msg || !msg.n) return; const i = order.indexOf(all.findIndex(s => +s.dataset.n === msg.n)); if (i >= 0 && i !== cur) { fromRemote = true; go(i); fromRemote = false; } }
+  if (bc) bc.onmessage = e => onRemote(e.data);
+  addEventListener("storage", e => { if (e.key === "lh-web-deck-nav") try { onRemote(JSON.parse(e.newValue)); } catch (err) {} });
+
+  function go(i, animate = true) {
+    i = Math.max(0, Math.min(order.length - 1, i)); const changed = i !== cur; cur = i;
+    const s = all[order[cur]];
+    all.forEach(x => x.classList.toggle("active", x === s));
+    frame.classList.toggle("on-hero", s.classList.contains("hero"));
+    counter.textContent = (s.dataset.label ? s.dataset.label + " · " + (order[cur] + 1) : s.dataset.n) + " / " + TOTAL;
+    history.replaceState(null, "", location.pathname + location.search + "#" + encodeURIComponent(lab(s)));
+    for (let k = cur - 1; k <= cur + 2; k++) if (order[k] !== undefined) loadImg(all[order[k]]);
+    const L = layoutFor(s), hero = s.classList.contains("hero");
+    blobs.forEach((b, k) => { b.ax = L[k][0]; b.ay = L[k][1]; b.ak = hero ? 1 : .35; });
+    if (changed || !animate) setTargets(animate && changed);
+    if (changed && !t0 && animate) t0 = performance.now();
+    if (notesOpen) renderNotes();
+    if (FB) FB.render();
+    if (REV) REV.render();
+    if (changed && !fromRemote) send(+s.dataset.n);
+    if (reduced) staticFrame(); else { idle = 0; start(); }
+    if (ANIM) ANIM.enter(s);
+  }
+  function goKey(k) {                                   // URL hash -> slide: footer label first (fix-347), else slide number
+    k = decodeURIComponent(String(k || "")).trim();
+    const idx = LABELS ? all.findIndex(s => s.dataset.label === k) : -1;
+    if (idx >= 0) return goN(+all[idx].dataset.n);
+    const n = parseInt(k, 10); if (n) goN(n);
+  }
+  function goN(n) {                                     // PPTX slide number -> position (shows a hidden slide if asked for)
+    const idx = all.findIndex(s => +s.dataset.n === n); if (idx < 0) return;
+    if (all[idx].dataset.hidden && !showHidden) { showHidden = true; buildOrder(); }
+    go(order.indexOf(idx), false);
+  }
+  function toggleHidden() {
+    const keep = order[cur]; showHidden = !showHidden; buildOrder();
+    const i = order.indexOf(keep); go(i >= 0 ? i : 0, false);
+  }
+
+  const ov = $("#overview"), og = $("#ogrid");
+  function openOverview() {
+    og.textContent = "";
+    order.forEach((idx, pos) => {
+      const s = all[idx], t = document.createElement("div"); t.className = "tile" + (pos === cur ? " cur" : ""); t.title = lab(s) + ". " + s.dataset.title;
+      const st = s.querySelector(".stage").cloneNode(true);
+      st.querySelectorAll("img[data-src]").forEach(im => { im.loading = "lazy"; im.src = im.dataset.src; });
+      if (s.classList.contains("hero")) st.style.background = "linear-gradient(115deg, #F4F8F9 55%, #DDF3EF 75%, #E0F2FE 90%, #EEE9FE)";
+      t.append(st);
+      const num = document.createElement("span"); num.className = "num"; num.textContent = lab(s) + (s.dataset.hidden ? " · hidden" : ""); t.append(num);
+      t.addEventListener("click", e => { e.stopPropagation(); closeAll(); go(pos); });
+      og.append(t);
+    });
+    ov.hidden = false; const c = og.querySelector(".cur"); if (c) c.scrollIntoView({ block: "center" });
+  }
+  const help = $("#help");
+  function closeAll() { ov.hidden = true; help.hidden = true; }
+
+  function presenterWindow() {
+    if (NO_NOTES) return;
+    const url = location.href.split("#")[0].replace(/[?].*$/, "") + (SCHOOL ? "?school=" + SCHOOL + "&teacher&presenter#" : "?presenter#") + encodeURIComponent(lab(all[order[cur]]));
+    window.open(url, "lh-presenter", "width=1280,height=800");
+  }
+
+  function act(a) {
+    if (a === "next") step(1); else if (a === "prev") step(-1);
+    else if (a === "review") setReview(!rvOpen);
+    else if (a === "replay") ANIM.replay();
+    else if (a === "overview") ov.hidden ? openOverview() : closeAll();
+    else if (a === "notes") setNotes(!notesOpen);
+    else if (a === "voice") { if (FB) { if (fbOpen) setVoice(false); else { setVoice(true); FB.start(); } } }   // 🎙: panel + dictation
+    else if (a === "help") help.hidden = !help.hidden;
+    else if (a === "timer") { t0 = performance.now(); pausedAt = 0; tick(); }
+    else if (a === "pause") togglePause();
+  }
+  addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest("input, textarea, [contenteditable]")) { if (e.key === "Escape") e.target.blur(); return; }
+    if (e.target.closest("button") && (e.key === " " || e.key === "Enter")) return;
+    lastInput = performance.now();
+    const k = e.key;
+    if (k === "Escape") { closeAll(); if (FB) FB.stop(); return; }   // work-118/119: the docked panels stay, Esc only stops the dictation
+    if (!ov.hidden && k !== "o") return;
+    if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(k)) { e.preventDefault(); step(1); }
+    else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(k)) { e.preventDefault(); step(-1); }
+    else if (k === "R") { if (REV) REV.toggleMode(); }
+    else if (k === "y") { if (REV) REV.okNext(); }     // work-122: read and OK, then (review mode) next slide to re-read
+    else if (k === "Y") { if (REV) REV.unok(); }       // work-122: undo the OK of the slide on screen
+    else if (k === "Home") go(0); else if (k === "End") go(order.length - 1);
+    else if (k === "o") act("overview");
+    else if (k === "r") act("replay");
+    else if (k === "n") act("notes");
+    else if (k === "l") act("review");               // work-118: review panel
+    else if (k === "?") act("help");
+    else if (k === "t") act("timer");
+    else if (k === "k") { if (!NO_NOTES) act("pause"); }
+    else if (k === "h") { if (!SCHOOL) toggleHidden(); }
+    else if (k === "v") { if (FB) FB.toggle(); }          // dictate / stop (opens the voice-notes panel)
+    else if (k === "V") { if (FB) setVoice(!fbOpen); }    // work-119: show / hide the voice-notes panel
+    else if (k === "p") presenterWindow();
+    else if (k === "f") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+    else if (k === "s") { swarmOn = !swarmOn; sv.classList.toggle("hide", !swarmOn); reduced ? staticFrame() : (animating() ? start() : stop()); }
+    else if (k === "a") { lavaOn = !lavaOn; lv.classList.toggle("hide", !lavaOn); if (!lavaOn) { lx.fillStyle = "#F4F8F9"; lx.fillRect(0, 0, LW, LH); } reduced ? staticFrame() : (animating() ? start() : stop()); }
+  });
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); act(b.dataset.act); }));
+  view.addEventListener("click", e => {
+    if (e.target.closest("a, button, #bar, #rvbadge")) return;
+    lastInput = performance.now();
+    const s = all[order[cur]];
+    if (s.dataset.quiz) {                               // ConcepTest: a click on an option (box or letter chip) lights it
+      const hit = [...s.querySelectorAll(".opt")].find(o => { const r = o.getBoundingClientRect(); return e.clientX >= r.left - 30 && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+      if (hit) { s.querySelectorAll(".opt.picked").forEach(o => o !== hit && o.classList.remove("picked")); hit.classList.toggle("picked"); return; }
+    }
+    const r = view.getBoundingClientRect();
+    if (e.clientX - r.left < r.width / 3) step(-1); else step(1);
+  });
+  addEventListener("pointermove", e => { mouse.x = e.clientX; mouse.y = e.clientY; idle = 0; lastInput = performance.now(); if (!raf) start(); });
+  document.addEventListener("pointerleave", () => { mouse.x = mouse.y = -9999; });
+  addEventListener("resize", () => { clearTimeout(window.__rz); window.__rz = setTimeout(() => { resize(); if (reduced) staticFrame(); }, 150); });
+  addEventListener("hashchange", () => { const k = decodeURIComponent(location.hash.slice(1)); if (k && String(lab(all[order[cur]])) !== k) goKey(k); });
+
+  addEventListener("beforeprint", () => {
+    loadAll();
+    const fl = $("#foot .fl").textContent, fr = $("#foot .fr").textContent;
+    all.forEach(s => { if (!s.querySelector(".pfoot")) { const f = document.createElement("div"); f.className = "pfoot";
+      f.innerHTML = "<span></span><span></span>"; f.firstChild.textContent = fl + (fr ? " · " + fr : ""); f.lastChild.textContent = lab(s); s.querySelector(".stage").append(f); } });
+  });
+
+  window.__go = n => goN(n);
+  window.__state = () => ({ n: +all[order[cur]].dataset.n, pos: cur, visible: order.length, notesOpen, rvOpen, fbOpen, showHidden, reduced, raf: !!raf, dots: dots.length });
+
+  function step(d) {
+    if (REV && REV.on && REV.step(d)) return;
+    if (d > 0) { if (!ANIM.next()) go(cur + 1); } else go(cur - 1);
+  }
+  var REV = (() => {
+    const D = window.LH_REVIEW;
+    if (NO_NOTES || PRESENTER || !D) return null;
+    const btn = $("#breview"), box = $("#rv"), list = $("#rvlist"), badge = $("#rvbadge"), mbtn = $("#rvmode");
+    if (!btn || !box) return null;
+    const KEY = "lh-rv:" + location.pathname, P = D.prefix || "";
+    const items = (D.items || []).map(it => ({ ...it, idx: all.findIndex(s => +(s.dataset.orig || s.dataset.n) === it.n) })).filter(it => it.idx >= 0);
+    const id = it => it.n + "|" + it.title;
+    let ok = new Set(); try { ok = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
+    ok = new Set([...ok].filter(k => items.some(it => id(it) === k)));          // OKs of slides no longer listed are dropped
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...ok])); } catch (e) {} };
+    const num = it => it.label || String(it.n);
+    const left = () => items.filter(it => !ok.has(id(it))).length;
+    let on = false;
+    let so = false; try { so = localStorage.getItem("lh-rv-slides-only") === "1"; } catch (e) {}
+    const vis = () => so ? items.filter(it => !/^notes only/.test(it.change)) : items;   // "Slides only": skip notes-only changes
+    const curItem = () => items.find(it => it.idx === order[cur]);
+    const tag = c => /^new/.test(c) ? "new" : /^notes only/.test(c) ? "notes" : "";
+    function renderList() {
+      list.replaceChildren();
+      $("#rvtitle").textContent = D.state === "never" ? "📝 Never read" : `📝 To re-read · ${left()} / ${items.length}`;
+      const b = D.baseline || {};
+      $("#rvsub").textContent = D.state === "never" ? `This deck was never read: all ${D.slides || TOTAL} slides. No per-slide list until a first read is recorded (review_list.py init).`
+        : `Changed or new since: ${b.what || "your last read"}. Click a slide to open it; ✓ = read and OK.`;
+      if (D.state === "never") return;
+      if (!items.length) { const e = document.createElement("div"); e.className = "rempty"; e.textContent = "Nothing to re-read ✓"; list.append(e); }
+      const c = curItem();
+      for (const it of vis()) {
+        const row = document.createElement("div"); row.className = "ri" + (ok.has(id(it)) ? " ok" : "") + (it === c ? " cur" : "");
+        const k = document.createElement("button"); k.className = "rk"; k.textContent = ok.has(id(it)) ? "✓" : ""; k.title = "Read and OK";
+        k.addEventListener("click", e => { e.stopPropagation(); mark(it); });
+        const n = document.createElement("span"); n.className = "rn"; n.textContent = P + "#" + num(it);
+        const t = document.createElement("span"); t.className = "rt"; t.textContent = it.title + (it.hidden ? " (hidden)" : "");
+        const ch = document.createElement("span"); ch.className = "rc " + tag(it.change); ch.textContent = it.change + (it.was ? ` (was “${it.was}”)` : "");
+        row.append(k, n, t, ch);
+        if (it.why) { const w = document.createElement("span"); w.className = "rw"; w.textContent = "hint: " + it.why; row.append(w); }
+        for (const [op, line] of it.nd || []) {   // #691: first changed speaker-notes lines (+ added / − removed)
+          const d = document.createElement("span"); d.className = "rnd " + (op === "-" ? "del" : op === "~" ? "same" : "add");
+          d.textContent = (op === "-" ? "− " : op === "~" ? "≈ notes: " : "+ ") + line;
+          d.title = "Speaker notes: " + (op === "-" ? "line removed (old text)" : op === "~" ? "only line breaks or bold changed" : "line added or changed (new text)"); row.append(d);
+        }
+        row.addEventListener("click", () => jump(it));
+        list.append(row);
+      }
+      for (const d of D.deleted || []) { const e = document.createElement("div"); e.className = "rdel"; e.textContent = "Removed: " + d; list.append(e); }
+      const cr = list.querySelector(".cur"); if (cr) cr.scrollIntoView({ block: "nearest" });
+    }
+    function render() {
+      const n = left();
+      btn.hidden = false;
+      btn.textContent = D.state === "never" ? "📝 Never read" : items.length ? `📝 To re-read (${n})` : "📝 ✓";
+      btn.classList.toggle("done", D.state !== "never" && !n);
+      btn.title = D.state === "never" ? "Never read: all slides" : items.length ? `${n} slide${n > 1 ? "s" : ""} to re-read since your last read (R = review mode)` : "Nothing to re-read ✓";
+      const sb = $("#rvso"); if (sb) { sb.classList.toggle("on", so); const nn = items.length - items.filter(it => !/^notes only/.test(it.change)).length; sb.textContent = so ? `Slides only: on (${nn} notes-only hidden)` : `Slides only`; }
+      mbtn.classList.toggle("on", on); mbtn.textContent = on ? "Review mode: on (R)" : "Review mode (R)";
+      const it = curItem();
+      badge.hidden = !it;
+      if (it) {
+        badge.classList.toggle("ok", ok.has(id(it)));
+        badge.replaceChildren();
+        const t = document.createElement("span"); t.textContent = !n ? "All read ✓: Copy the OK list or tell Claude 'OK'"   // work-122
+          : (ok.has(id(it)) ? "✓ read · " : "📝 changed · ") + it.change + (on ? " · " + (items.indexOf(it) + 1) + "/" + items.length : "");
+        const b = document.createElement("button"); b.textContent = ok.has(id(it)) ? "undo" : "✓ OK"; b.title = ok.has(id(it)) ? "Undo the OK of this slide (Y)" : "✓ OK (y): mark this slide read and OK";
+        b.addEventListener("click", e => { e.stopPropagation(); mark(it); });
+        badge.append(t, b);
+        if (on) { const m = document.createElement("span"); m.className = "rm"; m.textContent = "R"; m.title = "review mode on: → / ← visit only the slides to re-read"; badge.append(m); }
+      }
+      if (!box.hidden) renderList();
+    }
+    function mark(it) { const k = id(it); ok.has(k) ? ok.delete(k) : ok.add(k); save(); render(); }
+    function jump(it) { goN(+all[it.idx].dataset.n); }
+    let okT = 0;
+    function okNext() {
+      if (okT) { clearTimeout(okT); okT = 0; if (on) stepRev(1); return; }   // y pressed again during the flash: move now
+      const it = curItem();
+      if (!it) { if (on) stepRev(1); return; }
+      if (ok.has(id(it))) { if (on) stepRev(1); return; }
+      ok.add(id(it)); save(); render();
+      badge.classList.add("flash");
+      okT = setTimeout(() => { okT = 0; badge.classList.remove("flash"); if (on && left()) stepRev(1); }, 400);
+    }
+    function unok() { const it = curItem(); if (it && ok.has(id(it))) { ok.delete(id(it)); save(); render(); } }
+    function stepRev(d) {
+      if (!items.length) return false;
+      const here = order[cur], seq = vis().map(it => it.idx).sort((a, b) => a - b);
+      const nx = d > 0 ? seq.find(i => i > here) : [...seq].reverse().find(i => i < here);
+      if (nx === undefined) return true;                  // first / last slide to re-read: stay
+      goN(+all[nx].dataset.n); return true;
+    }
+    function toggleMode() { if (D.state === "never" || !items.length) return; on = !on; if (on && !curItem()) { const f = items.find(it => !ok.has(id(it))) || items[0]; jump(f); } render(); }
+    function okLine() { const l = items.filter(it => ok.has(id(it))).map(it => P + "#" + num(it)); return l.length ? "OK: " + l.join(", ") : ""; }
+    $("#rvclose").addEventListener("click", () => setReview(false));
+    mbtn.addEventListener("click", toggleMode);
+    const sbtn = $("#rvso"); if (sbtn) sbtn.addEventListener("click", () => { so = !so; try { localStorage.setItem("lh-rv-slides-only", so ? "1" : "0"); } catch (e) {} render(); });
+    $("#rvok").addEventListener("click", () => { const it = curItem(); if (it && !ok.has(id(it))) mark(it); });
+    $("#rvcopy").addEventListener("click", e => { const t = okLine() || "OK: (none yet)"; navigator.clipboard.writeText(t).then(() => { e.target.textContent = "Copied ✓"; setTimeout(() => e.target.textContent = "Copy OK list", 1500); }).catch(() => {}); });
+    const api = { render, okLine, toggleMode, okNext, unok, step: stepRev, get on() { return on; },
+      state: () => ({ items: items.length, left: left(), on, ok: [...ok], open: rvOpen }) };
+    if (Q.has("review")) { rvOpen = true; if (D.state !== "never" && items.length) on = true; }
+    return api;
+  })();
+  window.__review = () => REV ? REV.state() : null;
+
+  var FB = null;
+  if (!NO_NOTES && !PRESENTER) FB = (() => {
+    const KEY = "lh-fb:" + location.pathname, box = $("#fb"), liveEl = $("#flive"), list = $("#flist"), stx = $("#fstxt"), vbtn = $("#fvoice"), inp = $("#fin"), errEl = $("#ferr");
+    if (!box) return null;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const PFX = (window.LH_REVIEW && window.LH_REVIEW.prefix) || "";
+    let items = []; try { items = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) {}
+    let lang = "fr-FR"; try { lang = localStorage.getItem(KEY + ":lang") || "fr-FR"; } catch (e) {}
+    let scope = "all"; try { scope = localStorage.getItem("lh-fb-scope") === "slide" ? "slide" : "all"; } catch (e) {}
+    let rec = null, on = false, restarts = [], lastErr = ""; const startAt = {};
+    const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {} };
+    const slide = () => { const s = all[order[cur]]; return { n: +s.dataset.n, orig: +(s.dataset.orig || s.dataset.n), label: s.dataset.label || "", title: s.dataset.title || "" }; };
+    const tagOf = x => PFX + "#" + (x.label || x.n);
+    const say = t => { stx.textContent = t; };
+    function showErr(t, info) { errEl.textContent = t || ""; errEl.hidden = !t; errEl.classList.toggle("info", !!info); }
+    function add(sl, text) {
+      text = (text || "").trim(); if (!text) return;
+      items.push({ ...sl, text: text.charAt(0).toUpperCase() + text.slice(1), at: Date.now() }); persist(); render(true);
+    }
+    function remove(x) { const i = items.indexOf(x); if (i >= 0) { items.splice(i, 1); persist(); } render(true); }
+    function editing() { const a = document.activeElement; return !!(a && list.contains(a) && a.isContentEditable); }
+    function setLive(text, sl) {
+      liveEl.replaceChildren();
+      if (!text) return;
+      const n = document.createElement("span"); n.className = "fn"; n.textContent = tagOf(sl || slide());
+      liveEl.append(n, document.createTextNode(text + " …"));
+    }
+    function render(force) {
+      if (!box || box.hidden) return;
+      const here = slide().n, mine = items.filter(x => x.n === here).length;
+      $("#fcount").textContent = mine + " on this slide · " + items.length + " in total" + (scope === "slide" ? " · this slide only" : "");
+      vbtn.textContent = on ? "■ Stop (v)" : "● Dictate (v)"; vbtn.classList.toggle("rec", on);
+      $("#flang").textContent = lang === "fr-FR" ? "FR" : "EN";
+      const sb = $("#fscope"); sb.textContent = scope === "slide" ? "This slide" : "All slides"; sb.classList.toggle("on", scope === "slide");
+      box.classList.toggle("rec", on); const bv = $("#bvoice"); if (bv) bv.classList.toggle("rec", on);
+      if (editing() && !force) {                        // never rebuild the list under the caret: only move the "current slide" mark
+        list.querySelectorAll(".fi").forEach(r => r.classList.toggle("cur", +r.dataset.n === here)); return;
+      }
+      list.replaceChildren();
+      const shown = items.filter(x => scope === "all" || x.n === here).reverse();   // newest first
+      if (!shown.length) {
+        const e = document.createElement("div"); e.className = "fempty";
+        e.textContent = items.length ? "No note on this slide yet." : "No note yet. Press v (or ● Dictate) and speak: the words appear here, greyed while you speak.";
+        list.append(e);
+      }
+      for (const x of shown) {
+        const row = document.createElement("div"); row.className = "fi" + (x.n === here ? " cur" : ""); row.dataset.n = x.n;
+        const n = document.createElement("button"); n.className = "fn"; n.textContent = tagOf(x); n.title = "Go to this slide: " + (x.title || "");
+        n.addEventListener("click", e => { e.stopPropagation(); goN(x.n); });
+        const t = document.createElement("span"); t.className = "ft"; t.textContent = x.text; t.contentEditable = "true"; t.spellcheck = true;
+        t.title = "Click to correct; Enter or click elsewhere to finish";
+        t.addEventListener("input", () => { x.text = t.textContent.replace(/\s+/g, " ").trim(); persist(); });   // the export always has the edited text
+        t.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); t.blur(); } });
+        t.addEventListener("blur", () => { x.text = t.textContent.replace(/\s+/g, " ").trim(); if (!x.text) remove(x); else { persist(); render(true); } });
+        const d = document.createElement("button"); d.className = "fx"; d.textContent = "✕"; d.title = "Delete this note"; d.setAttribute("aria-label", "Delete this note");
+        d.addEventListener("mousedown", e => e.preventDefault());   // a click on ✕ does not first blur (and re-render) the text
+        d.addEventListener("click", e => { e.stopPropagation(); remove(x); });
+        row.append(n, t, d); list.append(row);
+      }
+    }
+    function markdown() {
+      const by = new Map(); items.filter(x => (x.text || "").trim()).forEach(x => { if (!by.has(x.orig)) by.set(x.orig, []); by.get(x.orig).push(x); });
+      const deck = ($("#foot .fl").textContent || "deck").trim(), count = [...by.values()].reduce((a, g) => a + g.length, 0);
+      let md = `# Feedback on ${deck}\n\nSource: \`${location.pathname.split("/").slice(-3).join("/")}${location.search}\` · ${new Date().toLocaleString("en-GB")} · ${count} notes · slide numbers = ${LABELS ? "footer numbers of the PPTX (e.g. A# of a cut deck; PPTX position in brackets)" : "PPTX slide numbers (L#)"}\n`;
+      for (const o of [...by.keys()].sort((a, b) => a - b)) {
+        const g = by.get(o), f = g[0];
+        md += f.label ? `\n## Slide ${f.label} [${o}] · ${f.title}\n`
+                     : `\n## Slide ${o}${f.n !== o ? ` (shown as ${f.n})` : ""} · ${f.title}\n`;
+        g.forEach(x => md += `- ${x.text.trim()}\n`);
+      }
+      const ok = REV ? REV.okLine() : "";                 // work-115: slides marked read and OK in the "To re-read" list
+      if (ok) md += `\n## Re-read and OK\n\n${ok}\n`;
+      return md;
+    }
+    const ERR = {
+      "not-allowed": "Microphone blocked: allow it in the address bar (open the deck from http://localhost, see web/README.md), then ● Dictate again.",
+      "service-not-allowed": "Speech recognition is not allowed in this browser (or on this page). Use Chrome or Safari on http://localhost.",
+      "audio-capture": "No microphone available: another tab or app may be using it, or none is plugged in. Free it, then ● Dictate again.",
+      "network": "Dictation stopped: no connection to the browser's speech service (network). Check the Wi-Fi, then ● Dictate again.",
+      "language-not-supported": "This language is not supported by the speech service: switch FR / EN.",
+      "aborted": "Dictation was cut by the browser (another tab may have taken the microphone). ● Dictate again.",
+    };
+    function start() {
+      if (on) return;
+      if (!fbOpen) setVoice(true);
+      if (!SR) { showErr("Dictation needs Chrome or Safari. You can still type a note below."); say("no dictation"); render(); return; }
+      on = true; restarts = []; showErr(""); launch(); render();
+    }
+    function launch() {
+      const me = rec = new SR(); me.continuous = true; me.interimResults = true; me.lang = lang; lastErr = "";   // handlers of an old session do nothing
+      me.onstart = () => { if (me !== rec) return; for (const k in startAt) delete startAt[k]; say("listening… (" + (lang === "fr-FR" ? "FR" : "EN") + ")"); };
+      me.onresult = ev => {
+        if (me !== rec) return;
+        let interim = "", isl = null;
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const r = ev.results[i]; if (!(i in startAt)) startAt[i] = slide();
+          if (r.isFinal) { add(startAt[i], r[0].transcript); delete startAt[i]; } else { interim += r[0].transcript; isl = isl || startAt[i]; }
+        }
+        setLive(interim.trim(), isl);
+        if (errEl.classList.contains("info")) showErr("");   // the "no speech" line goes once words come back
+      };
+      me.onerror = e => {
+        if (me !== rec) return;
+        lastErr = e.error;
+        if (!on) return;
+        if (e.error === "no-speech") { showErr("No speech heard for a while: dictation restarted by itself.", true); return; }   // timeout only: onend restarts
+        on = false; showErr(ERR[e.error] || ("Dictation stopped: " + e.error + ". ● Dictate again.")); say("stopped"); render();
+      };
+      me.onend = () => {
+        if (me !== rec) return;
+        setLive("");
+        if (!on) { if (!errEl.hidden && !errEl.classList.contains("info")) say("stopped"); else say("ready"); render(); return; }
+        const now = Date.now(); restarts = restarts.filter(t => now - t < 10000); restarts.push(now);
+        if (restarts.length > 6) { on = false; showErr("Dictation keeps stopping (6 restarts in 10 s): check the microphone, then ● Dictate again."); say("stopped"); render(); return; }
+        try { launch(); } catch (e) { on = false; showErr("Dictation could not restart: " + e.message); render(); }
+      };
+      try { me.start(); } catch (e) { on = false; showErr("Dictation could not start: " + e.message); }
+    }
+    function stop() {
+      if (!on) { render(); return; }
+      on = false; if (rec) { try { rec.stop(); } catch (e) {} } setLive(""); say("ready"); render();
+    }
+    $("#fvoice").addEventListener("click", () => toggle());
+    $("#fclose").addEventListener("click", () => setVoice(false));
+    $("#flang").addEventListener("click", () => { lang = lang === "fr-FR" ? "en-US" : "fr-FR"; try { localStorage.setItem(KEY + ":lang", lang); } catch (e) {} if (on) { stop(); setTimeout(start, 300); } render(); });
+    $("#fscope").addEventListener("click", () => { scope = scope === "all" ? "slide" : "all"; try { localStorage.setItem("lh-fb-scope", scope); } catch (e) {} render(true); });
+    $("#fcopy").addEventListener("click", e => { const b = e.currentTarget; navigator.clipboard.writeText(markdown()).then(() => { b.textContent = "Copied ✓"; setTimeout(() => b.textContent = "Copy", 1500); }).catch(() => {}); });
+    $("#fsave").addEventListener("click", () => {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([markdown()], { type: "text/markdown" }));
+      a.download = "feedback-" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "") + ".md"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    });
+    $("#fclear").addEventListener("click", () => { if (items.length && confirm("Delete all " + items.length + " notes of this deck?")) { items = []; persist(); render(true); } });
+    inp.addEventListener("keydown", e => { if (e.key === "Enter" && inp.value.trim()) { add(slide(), inp.value); inp.value = ""; } });
+    function toggle() { on ? stop() : start(); }
+    return { toggle, start, stop, render, markdown, get on() { return on; },
+      state: () => ({ open: fbOpen, on, items: items.map(x => ({ n: x.n, text: x.text })), live: liveEl.textContent, error: errEl.hidden ? "" : errEl.textContent, status: stx.textContent }) };
+  })();
+  window.__fb = () => FB ? FB.state() : null;
+  window.__fbMarkdown = () => FB ? FB.markdown() : "";
+
+  var ANIM = (() => {
+    const NSV = "http://www.w3.org/2000/svg", PX = IN, OFF = reduced || PRINT || NO_NOTES;
+    const COL = { teal: "#0E8F82", green: "#16A34A", red: "#DC2626", violet: "#7C3AED", blue: "#0284C7", amber: "#D97706", ink: "#0F2A3D", slate: "#5B6B79" };
+    const col = c => COL[c] || c || COL.teal;
+    const mk = (tag, at, parent) => { const e = document.createElementNS(NSV, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.append(e); return e; };
+    const ease = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    const px = v => v * PX, hex = c => c ? (c[0] === "#" ? c : "#" + c) : "#F4F8F9";
+    const pad = .09;
+    function poly(route) {                               // route in inches -> {pts px, len, at(d)}
+      const p = route.map(([x, y]) => [px(x), px(y)]), hid = route.map(q => !!q[2]), seg = [];   // q[2] = 1: hidden jump across a box
+      let L = 0; for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); seg.push(l); L += l; }
+      return { p, L, at(d) { d = Math.max(0, Math.min(L, d)); for (let i = 0; i < seg.length; i++) { if (d <= seg[i] || i === seg.length - 1) { const t = seg[i] ? d / seg[i] : 0;
+        return [p[i][0] + (p[i + 1][0] - p[i][0]) * t, p[i][1] + (p[i + 1][1] - p[i][1]) * t, hid[i + 1]]; } d -= seg[i]; } return p[0]; },
+        d: p.map((q, i) => (i && !hid[i] ? "L" : "M") + q.join(",")).join("") };
+    }
+    const rect = (b, at, parent, grow = 0) => mk("rect", { x: px(b.x - grow), y: px(b.y - grow), width: px(b.w + 2 * grow), height: px(b.h + 2 * grow), rx: px(Math.max(0, b.r + grow * .6)), ...at }, parent);
+
+    const FX = {
+      show(f, g) {                                       // veil(s) in the colour behind the box, lifted at this step
+        const v = f.boxes.map(b => rect(b, { fill: hex(b.bg) }, g, b.pad ?? pad));
+        return { dur: f.ms || 700, set: s => v.forEach(e => e.style.opacity = s ? 0 : 1), frame: p => v.forEach(e => e.style.opacity = 1 - ease(p)) };
+      },
+      fade(f, g) {                                       // the box goes pale (expired, deleted, replaced); still readable
+        const to = f.to ?? .72, v = f.boxes.map(b => rect(b, { fill: hex(b.bg) }, g, pad * .6));
+        return { dur: f.ms || 900, set: s => v.forEach(e => e.style.opacity = s ? to : 0), frame: p => v.forEach(e => e.style.opacity = to * ease(p)) };
+      },
+      wipe(f, g) {                                       // reveal left to right (a chart line drawn day by day, a timeline)
+        const v = f.boxes.map(b => ({ b, e: rect(b, { fill: hex(f.bg || b.bg), rx: 0 }, g, pad) }));
+        const put = q => v.forEach(({ b, e }) => { const w = px(b.w + 2 * pad); e.setAttribute("x", px(b.x - pad) + w * q); e.setAttribute("width", Math.max(0, w * (1 - q))); });
+        return { dur: f.ms || 3000, set: s => put(s ? 1 : 0), frame: p => put(p) };
+      },
+      glow(f, g) {                                       // a calm halo around the box(es); kept at the end with "keep"
+        const c = col(f.color), v = f.boxes.map(b => rect(b, { fill: f.tint ? c : "none", "fill-opacity": f.tint ? .12 : 0, stroke: c, "stroke-width": 4, class: "aglow" }, g, .07));
+        return { dur: f.ms || 1400, transient: !f.keep, set: s => v.forEach(e => e.style.opacity = s ? 1 : 0),
+          frame: p => v.forEach(e => { e.style.opacity = Math.min(1, p * 4); e.setAttribute("stroke-width", 3 + 3 * Math.sin(Math.min(1, p) * Math.PI)); }) };
+      },
+      dim(f, g) {                                        // spotlight: everything but the boxes goes pale while the step lasts
+        const id = "m" + Math.random().toString(36).slice(2, 8), m = mk("mask", { id }, mk("defs", {}, g));
+        mk("rect", { x: 0, y: 0, width: SW, height: SH, fill: "#fff" }, m); f.boxes.forEach(b => rect(b, { fill: "#000" }, m, .1));
+        const v = mk("rect", { x: 0, y: px(1.75), width: SW, height: px(5.2), fill: "#F4F8F9", mask: `url(#${id})` }, g);
+        const to = f.to ?? .62;
+        return { dur: f.ms || 700, transient: !f.keep, set: s => v.style.opacity = s ? to : 0, frame: p => v.style.opacity = to * ease(p) };
+      },
+      text(f, g) {                                       // new text written over a box (a pointer value changes, a status)
+        const b = f.boxes[0], grp = mk("g", {}, g), fs = (f.pt || 14) * 96 / 72;
+        rect(b, { fill: hex(f.fill || b.fill || b.bg), stroke: f.color ? col(f.color) : "none", "stroke-width": f.color ? 2.5 : 0 }, grp, f.grow ?? .01);
+        const lines = String(f.text).split("\n");
+        lines.forEach((t, k) => { const e = mk("text", { x: px(b.x + b.w / 2), y: px(b.y + b.h / 2) + (k - (lines.length - 1) / 2) * fs * 1.2, "text-anchor": "middle", "dominant-baseline": "central",
+          "font-size": fs, "font-weight": f.bold === false ? 400 : 700, fill: col(f.ink || "ink"), class: "atext" }, grp); e.textContent = t; });
+        return { dur: f.ms || 600, set: s => grp.style.opacity = s ? 1 : 0, frame: p => grp.style.opacity = ease(p) };
+      },
+      mark(f, g) {                                       // ✓ / ✗ / number badge on the top-right corner of the box
+        const c = col(f.color || (f.sym === "✗" ? "red" : "green")), r = 13, grp = mk("g", {}, g);
+        const v = f.boxes.map(b => { const x = px(b.x + b.w) - (f.inside ? r + 6 : 2), y = px(b.y) + (f.inside ? r + 6 : 2), gg = mk("g", { transform: `translate(${x},${y})` }, grp), inner = mk("g", {}, gg);
+          mk("circle", { r, fill: c, stroke: "#fff", "stroke-width": 2.5 }, inner);
+          const t = mk("text", { "text-anchor": "middle", "dominant-baseline": "central", "font-size": 15, "font-weight": 700, fill: "#fff", class: "atext" }, inner); t.textContent = f.sym || "✓";
+          return inner; });
+        return { dur: f.ms || 500, set: s => v.forEach(e => { e.style.opacity = s ? 1 : 0; e.setAttribute("transform", "scale(1)"); }),
+          frame: p => v.forEach(e => { e.style.opacity = Math.min(1, p * 3); e.setAttribute("transform", `scale(${.4 + .6 * ease(Math.min(1, p * 1.6)) + .15 * Math.sin(Math.min(1, p) * Math.PI)})`); }) };
+      },
+      flow(f, g) {                                       // dots travel along the connectors, a few passes, then rest
+        const c = col(f.color), speed = px(f.speed || 2.4) / 1000, n = f.dots || 3, gap = f.gap || 260, rep = f.repeat || 2;
+        const R = f.routes.map(poly), grp = mk("g", { class: "aflow" }, g);
+        const tr = R.map(r => mk("path", { d: r.d, fill: "none", stroke: c, "stroke-width": 7, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: 0 }, grp));
+        const ds = R.map(() => Array.from({ length: n }, () => mk("circle", { r: f.r || 6.5, fill: c, stroke: "#fff", "stroke-width": 2, opacity: 0 }, grp)));
+        const Lmax = Math.max(...R.map(r => r.L)), one = Lmax / speed + (n - 1) * gap, dur = f.ms || Math.round(one * rep + (rep - 1) * 200);
+        return { dur, set: () => { tr.forEach(e => e.setAttribute("opacity", 0)); ds.flat().forEach(e => e.setAttribute("opacity", 0)); },
+          frame: p => { const t = p * dur, fadeT = Math.min(1, t / 400, (dur - t) / 400);
+            tr.forEach(e => e.setAttribute("opacity", .22 * fadeT));
+            R.forEach((r, k) => ds[k].forEach((d, j) => { const local = ((t % (one + 200)) - j * gap) * speed * (r.L / Lmax);
+              if (local < 0 || local > r.L || t > dur) { d.setAttribute("opacity", 0); return; }
+              const [x, y, h] = r.at(local); d.setAttribute("cx", x); d.setAttribute("cy", y); d.setAttribute("opacity", h ? 0 : Math.min(1, local / 12, (r.L - local) / 12 + .15)); })); } };
+      },
+      move(f, g) {                                       // a labelled marker (pointer, record, request) goes along the route and stays
+        const c = col(f.color), r = poly(f.routes[0]), grp = mk("g", { class: "amove" }, g), fs = (f.pt || 12) * 96 / 72, lab = f.label || "";
+        const w = lab ? Math.max(28, lab.length * fs * .56 + 16) : 18, h = lab ? fs + 10 : 18;
+        mk("rect", { x: -w / 2, y: -h / 2, width: w, height: h, rx: h / 2, fill: c, stroke: "#fff", "stroke-width": 2 }, grp);
+        if (lab) { const t = mk("text", { "text-anchor": "middle", "dominant-baseline": "central", "font-size": fs, "font-weight": 700, fill: "#fff", class: "atext" }, grp); t.textContent = lab; }
+        const [ox, oy] = f.offset || [0, 0], put = d => { const [x, y] = r.at(d); grp.setAttribute("transform", `translate(${x + px(ox)},${y + px(oy)})`); };
+        const early = f.early !== false;                 // visible at its start point before the step (default)
+        return { dur: f.ms || Math.max(700, r.L / (px(f.speed || 1.6) / 1000)),
+          set: s => { put(s ? r.L : 0); grp.style.opacity = s || early ? 1 : 0; }, frame: p => { grp.style.opacity = 1; put(ease(p) * r.L); } };
+      },
+    };
+
+    const ctl = new Map();                              // slide -> controller
+    function build(s) {
+      if (ctl.has(s)) return ctl.get(s);
+      const tag = s.querySelector("script.anim"); if (!tag) return null;
+      let spec; try { spec = JSON.parse(tag.textContent); } catch (e) { console.warn("bad animation spec", s.dataset.n, e); return null; }
+      const svg = mk("svg", { class: "anim", viewBox: `0 0 ${SW} ${SH}`, "aria-hidden": "true" });
+      s.querySelector(".stage").append(svg);
+      const steps = spec.steps.map(st => ({ key: st.key, ms: st.ms, fx: st.fx.map(f => { const g = mk("g", {}, svg); const fn = FX[f.fx]; return fn ? { ...fn(f, g), delay: f.delay || 0 } : null; }).filter(Boolean) }));
+      const c = { s, steps, done: 0, run: null, raf: 0 };
+      steps.forEach(st => st.dur = st.ms || Math.max(0, ...st.fx.map(x => x.delay + x.dur)));
+      ctl.set(s, c); return c;
+    }
+    function apply(c, k) {                              // state after steps 0..k-1 (transient effects only alive on step k-1 while it is current)
+      c.steps.forEach((st, i) => st.fx.forEach(x => x.set(i < k ? (x.transient && i !== k - 1 ? 0 : 1) : 0)));
+      if (k >= c.steps.length) c.steps.forEach(st => st.fx.forEach(x => { if (x.transient) x.set(0); }));
+      c.done = k;
+    }
+    function stopRun(c) { cancelAnimationFrame(c.raf); c.raf = 0; c.run = null; }
+    function runStep(c, i) {                            // play step i, then the following auto steps
+      stopRun(c);
+      if (i >= c.steps.length) { apply(c, c.steps.length); ui(); return; }
+      apply(c, i); c.steps[i - 1] && c.steps[i - 1].fx.forEach(x => { if (x.transient) x.set(0); });
+      const st = c.steps[i], t0s = performance.now(); c.run = i; ui();
+      const tick = now => {
+        const t = now - t0s;
+        st.fx.forEach(x => { const p = (t - x.delay) / x.dur; if (p >= 0 && p <= 1) x.frame(p); else if (p > 1) x.set(1); });
+        if (t >= st.dur + 120) {
+          st.fx.forEach(x => x.set(1)); c.done = i + 1; c.run = null; c.raf = 0;
+          const nx = c.steps[i + 1];
+          if (!nx) { ui(); return; }                      // played to the end: the last highlight stays until the slide is left
+          if (nx.key) { ui(); return; }
+          c.raf = requestAnimationFrame(() => setTimeout(() => { if (cur >= 0 && all[order[cur]] === c.s) runStep(c, i + 1); }, 250));
+          return;
+        }
+        c.raf = requestAnimationFrame(tick);
+      };
+      c.raf = requestAnimationFrame(tick);
+    }
+    let active = null;
+    const btn = $("#breplay");
+    function ui() {
+      if (!btn) return;
+      btn.hidden = !active || OFF;
+      if (!active) return;
+      const left = active.steps.slice(active.run != null ? active.run + 1 : active.done).filter(st => st.key).length;
+      btn.dataset.left = left ? "▸" + left : ""; btn.title = "Replay the animation (r)" + (left ? ` · ${left} step${left > 1 ? "s" : ""} left: → shows the next one` : "");
+    }
+    function finalAll() { all.forEach(s => { const c = build(s); if (c) { stopRun(c); apply(c, c.steps.length); } }); }
+    return {
+      enter(s) {
+        if (active && active.s !== s) { stopRun(active); apply(active, active.steps.length); }
+        active = build(s);
+        if (active && active.s === s) { if (OFF) apply(active, active.steps.length); else { apply(active, 0); if (!active.steps[0].key) runStep(active, 0); } }
+        ui();
+      },
+      next() {                                         // true = the key press was used by the animation
+        const c = active; if (!c || OFF) return false;
+        const from = c.run != null ? c.run + 1 : c.done, k = c.steps.findIndex((st, i) => i >= from && st.key);
+        if (k < 0) return false;
+        stopRun(c); apply(c, k); runStep(c, k); return true;
+      },
+      replay() { if (active && !OFF) { stopRun(active); apply(active, 0); if (!active.steps[0].key) runStep(active, 0); ui(); } },
+      finalAll,
+      state: () => active ? { n: +active.s.dataset.n, done: active.done, run: active.run, steps: active.steps.length, keyLeft: active.steps.slice(active.done).filter(st => st.key).length } : null,
+    };
+  })();
+  addEventListener("beforeprint", () => ANIM.finalAll());
+  window.__anim = () => ANIM.state();
+
+  if (PRINT) loadAll();
+  ANIM.finalAll();
+  if (PRESENTER) document.body.classList.add("presenter");
+  fit();
+  cur = -1; goKey(location.hash.slice(1) || "1"); if (cur < 0) go(0, false);
+  if (REV && REV.on && !location.hash.slice(1)) REV.step(1);
+  if (PRESENTER) setNotes(true); else layout();
+  blobs.forEach(b => { b.x = b.ax; b.y = b.ay; b.k = b.ak; });
+  if (reduced || PRINT) staticFrame();
+  else { for (const d of dots) { d.x = R() * W; d.y = R() * H; } setTargets(true); start(); }
+})();
