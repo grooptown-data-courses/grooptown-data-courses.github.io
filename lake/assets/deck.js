@@ -12,7 +12,7 @@
   const PRESENTER = Q.has("presenter") && !NO_NOTES, PRINT = Q.has("print");
   if (SCHOOL) {
     document.querySelectorAll(".slide").forEach(s => { if (!s.dataset.for.split(" ").includes(SCHOOL)) s.remove(); });
-    if (NO_NOTES) { document.querySelectorAll(".notes").forEach(n => n.remove()); $("#notes").remove(); document.body.classList.add("student"); }
+    if (NO_NOTES) { document.querySelectorAll(".notes, .notes-alt").forEach(n => n.remove()); $("#notes").remove(); document.body.classList.add("student"); }
     document.querySelectorAll(".slide").forEach((s, i) => { s.dataset.orig = s.dataset.n; s.dataset.n = i + 1; scrubSchool(s); });
     const fr = $("#foot .fr"); fr.textContent = fr.textContent.replace(/^Telecom Paris.*(\d{4})\s*$/, "$1");
   }
@@ -221,36 +221,113 @@
 
   const notesEl = $("#notes"), nText = $("#ntext"), nTitle = $("#ntitle"), nMin = $("#nmin"), nPlan = $("#nplan"), nClock = $("#nclock"), nNext = $("#nnext"), nPause = $("#npause");
   let notesOpen = PRESENTER, t0 = 0, pausedAt = 0;   // pausedAt: performance.now() when the timer was paused (0 = running)
-  const planned = new Map(); {                          // planned minutes elapsed when a slide starts (visible slides, section totals excluded)
-    let acc2 = 0; all.forEach(s => { planned.set(s, acc2); const mn = (SCHOOL === "rodez" && s.dataset.minRodez) || s.dataset.min; if (!s.dataset.hidden && !s.dataset.sectime && mn) acc2 += +mn; });
+  const ALT0 = NO_NOTES ? null : document.querySelector(".slide > .notes-alt");
+  const I18N = ALT0 ? { alt: ALT0.dataset.lang, src: ALT0.dataset.src || "" } : null;
+  const LANG_KEY = "lh-web-deck-notes-lang:" + location.pathname.replace(/[^/]*$/, "");
+  let notesLang = ""; if (I18N) { try { notesLang = localStorage.getItem(LANG_KEY) || ""; } catch (e) {} if (notesLang !== I18N.alt) notesLang = I18N.src; }
+  const notesOf = s => (I18N && notesLang === I18N.alt && s.querySelector(".notes-alt")) || s.querySelector(".notes");
+  function minOf(s) {
+    const d = (SCHOOL === "rodez" && s.dataset.minRodez) || s.dataset.min; if (d) return +d;
+    const n = notesOf(s), ck = "_min" + (n && n.classList.contains("notes-alt") ? "A" : "P");
+    if (s[ck] !== undefined) return s[ck];
+    const m = n && /⏱[^0-9\n]{0,40}?(\d+(?:[.,]\d+)?)\s*(min|s)(?![a-zà-ÿ])/.exec(n.textContent);
+    return (s[ck] = m ? parseFloat(m[1].replace(",", ".")) / (m[2] === "s" ? 60 : 1) : 0);
+  }
+  const planned = new Map();
+  function replan() {                                   // planned minutes elapsed when a slide starts (visible slides, section totals excluded)
+    let acc2 = 0; all.forEach(s => { planned.set(s, acc2); const mn = minOf(s); if (!s.dataset.hidden && !s.dataset.sectime && mn) acc2 += mn; });
     planned.set("end", acc2);
   }
+  replan();
   const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+  let slideT0 = 0, planBase = 0;                       // planBase: planned ms at the slide where the timer started (start mid-deck = on time)
+  let _x = 0;                                       // performance.now() when the current slide was entered (timer running)
+  const fmt = ms => { const neg = ms < 0, s = Math.round(Math.abs(ms) / 1000); return (neg ? "−" : "") + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  const sClock = $("#sclock"), sPlan = $("#splan"), sBar = $("#sbar"), tAll = $("#tall"), tSl = $("#tsl");
   function tick() {
     if (!notesOpen) return;
-    if (!t0) { nClock.textContent = "00:00"; nPlan.textContent = "timer starts on the next slide change"; nPlan.className = ""; return; }
-    const el = (pausedAt || performance.now()) - t0, s = all[order[cur]], plan = planned.get(s) || 0, diff = el / 60000 - plan;
-    nClock.textContent = mmss(el);
-    nPlan.textContent = (pausedAt ? "⏸ paused · " : "") + `plan here: ${Math.round(plan)} of ${Math.round(planned.get("end"))} min · ` + (Math.abs(diff) < 1 ? "on time" : diff > 0 ? `${Math.round(diff)} min late` : `${Math.round(-diff)} min early`);
-    nPlan.className = Math.abs(diff) < 1 ? "" : diff > 0 ? "late" : "early";
-    nClock.classList.toggle("paused", !!pausedAt); if (nPause) nPause.textContent = pausedAt ? "resume" : "pause";
+    const s = all[order[cur]], mn = minOf(s), whole = !!s.dataset.sectime;
+    const budget = whole ? 0 : mn * 60000;
+    if (!t0) {
+      nClock.textContent = "0:00"; nPlan.textContent = "démarre au prochain changement de slide (ou t)"; nPlan.className = "";
+      if (sClock) { sClock.textContent = "0:00"; sPlan.textContent = budget ? "/ " + fmt(budget) : ""; sBar.style.width = "0"; tSl.className = "tbox"; tAll.className = "tbox"; }
+      return;
+    }
+    const now = pausedAt || performance.now(), el = now - t0, sel = now - (slideT0 || t0);
+    const plan = (planned.get(s) || 0) * 60000 - planBase, end = planned.get("end") * 60000 - planBase;
+    const diff = el - (plan + (budget ? Math.min(sel, budget) : 0));   // staying within the slide's budget never counts as late
+    nClock.textContent = fmt(el);
+    const state = Math.abs(diff) < 30000 ? "ok" : diff > 0 ? "late" : "early";
+    nPlan.textContent = (pausedAt ? "⏸ pause · " : "") + (state === "ok" ? "à l'heure" : state === "late" ? `+${fmt(diff)} en retard` : `${fmt(-diff)} d'avance`) + ` · prévu ${fmt(plan + (budget ? Math.min(sel, budget) : 0))} / ${fmt(end)}`;
+    nPlan.className = state === "ok" ? "" : state; tAll.className = "tbox " + state;
+    if (sClock) {
+      sClock.textContent = fmt(sel);
+      sPlan.textContent = budget ? "/ " + fmt(budget) + (sel > budget ? ` · +${fmt(sel - budget)}` : ` · reste ${fmt(budget - sel)}`) : (whole ? "partie entière" : "pas de ⏱");
+      const r = budget ? sel / budget : 0; sBar.style.width = Math.min(100, r * 100) + "%";
+      tSl.className = "tbox " + (!budget ? "" : r > 1.5 ? "late" : r > 1 ? "warn" : "ok");
+    }
+    nClock.classList.toggle("paused", !!pausedAt); if (nPause) nPause.textContent = pausedAt ? "reprendre" : "pause";
   }
-  function togglePause() {                              // the break does not count: on resume the start time moves forward by the pause length
+  function togglePause() {                              // the break does not count: on resume the start times move forward by the pause length
     if (!t0) return; const now = performance.now();
-    if (pausedAt) { t0 += now - pausedAt; pausedAt = 0; } else pausedAt = now;
+    if (pausedAt) { t0 += now - pausedAt; if (slideT0) slideT0 += now - pausedAt; pausedAt = 0; } else pausedAt = now;
     tick();
   }
   setInterval(tick, 1000);
+  let skipped = 0;                                      // simulated seconds on the slide on screen
+  const bSkip = NO_NOTES || !nPause ? null : document.createElement("button"), bBack = bSkip && document.createElement("button");
+  function skipUi() { if (bSkip) bSkip.textContent = "+10 s" + (skipped ? ` (${skipped} s simulées)` : ""); }
+  function skipTime(sec) {
+    if (NO_NOTES) return; const now = performance.now();
+    if (!t0) { t0 = now; planBase = (planned.get(all[order[cur]]) || 0) * 60000; }
+    if (!slideT0) slideT0 = t0;
+    if (sec < 0) sec = -Math.min(-sec, Math.floor(((pausedAt || now) - slideT0) / 1000));   // −10 s: never before the start of the slide
+    if (!sec) return;
+    t0 -= sec * 1000; slideT0 -= sec * 1000; skipped += sec;
+    dispatchEvent(new CustomEvent("lh-skip", { detail: sec })); if (RECORD) RECORD.mark("skip", sec);
+    skipUi(); tick();
+  }
+  if (bSkip) { bSkip.id = "nskip"; bSkip.title = "Répétition seul : avance le timer de 10 s (touche +), pour simuler le travail des étudiants";
+    bSkip.addEventListener("click", e => { e.stopPropagation(); skipTime(10); bSkip.blur(); });
+    bBack.id = "nback"; bBack.textContent = "−10 s"; bBack.title = "Recule le timer de 10 s (touche −), si tu as cliqué une fois de trop";
+    bBack.addEventListener("click", e => { e.stopPropagation(); skipTime(-10); bBack.blur(); }); nPause.before(bBack, bSkip); skipUi(); }
   function renderNotes() {
     const s = all[order[cur]];
     nTitle.textContent = lab(s) + ". " + (s.dataset.title || "");
-    const mn = (SCHOOL === "rodez" && s.dataset.minRodez) || s.dataset.min;
-    nMin.textContent = mn ? `⏱ ${mn} min${s.dataset.sectime ? " (whole part)" : ""}` : "";
-    nText.innerHTML = s.querySelector(".notes").innerHTML;   // HTML built by build_web.py from the PPTX runs (escaped there)
+    const mn = minOf(s);
+    nMin.textContent = mn ? `⏱ ${mn < 1 ? Math.round(mn * 60) + " s" : +mn.toFixed(1) + " min"}${s.dataset.sectime ? " (partie entière)" : ""}` : "";
+    const ne = notesOf(s);
+    nText.innerHTML = ne ? ne.innerHTML : "";   // HTML built by build_web.py from the PPTX runs / the json (escaped there)
+    nText.lang = I18N ? notesLang : "";
+    langUI();
     const nx = all[order[cur + 1]];
     nNext.textContent = nx ? `Next: ${lab(nx)}. ${nx.dataset.title || ""}` : "Last slide";
     tick();
   }
+  function langUI() {                                   // work-163: FR | EN switch of the notes header
+    const box = $("#nlang"); if (!box) return;
+    if (!I18N) { box.hidden = true; return; }
+    box.hidden = false;
+    if (!box.childElementCount) {
+      for (const l of [I18N.src, I18N.alt]) {
+        const b = document.createElement("button"); b.dataset.lang = l; b.textContent = l.toUpperCase();
+        b.title = "Speaker notes in " + l.toUpperCase() + " (e switches)"; b.addEventListener("click", e => { e.stopPropagation(); setLang(l); });
+        box.append(b);
+      }
+    }
+    const s = all[order[cur]], a = s && s.querySelector(".notes-alt"), st = a ? a.dataset.i18n : "";
+    box.querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.lang === notesLang); b.setAttribute("aria-pressed", String(b.dataset.lang === notesLang)); });
+    const ab = box.querySelector(`button[data-lang="${I18N.alt}"]`);
+    if (ab) { ab.classList.toggle("stale", st === "stale"); ab.classList.toggle("missing", st === "missing" || !a); }
+  }
+  function setLang(l, fromStorage) {
+    if (!I18N || ![I18N.src, I18N.alt].includes(l) || l === notesLang) return;
+    notesLang = l; if (!fromStorage) try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+    const keep = t0 ? (planned.get(all[order[cur]]) || 0) : 0;
+    replan(); if (t0) planBase += ((planned.get(all[order[cur]]) || 0) - keep) * 60000;   // a running timer keeps its place
+    if (notesOpen) renderNotes(); else langUI();
+  }
+  addEventListener("storage", e => { if (I18N && e.key === LANG_KEY && e.newValue) setLang(e.newValue, true); });   // presenter window follows
   function setNotes(open) {
     if (NO_NOTES) return;
     notesOpen = open;
@@ -348,13 +425,16 @@
     const L = layoutFor(s), hero = s.classList.contains("hero");
     blobs.forEach((b, k) => { b.ax = L[k][0]; b.ay = L[k][1]; b.ak = hero ? 1 : .35; });
     if (changed || !animate) setTargets(animate && changed);
-    if (changed && !t0 && animate) t0 = performance.now();
+    if (changed && !t0 && animate) { t0 = performance.now(); planBase = (planned.get(s) || 0) * 60000; }
+    if (changed && t0) slideT0 = pausedAt || performance.now();   // per-slide timer
+    if (changed) { skipped = 0; skipUi(); }
     if (notesOpen) renderNotes();
     if (FB) FB.render();
     if (REV) REV.render();
     if (changed && !fromRemote) send(+s.dataset.n);
     if (reduced) staticFrame(); else { idle = 0; start(); }
     if (ANIM) ANIM.enter(s);
+    if (changed && RECORD) RECORD.mark("slide");          // work-158: voice recording timeline
   }
   function goKey(k) {                                   // URL hash -> slide: footer label first (fix-347), else slide number
     k = decodeURIComponent(String(k || "")).trim();
@@ -404,7 +484,8 @@
     else if (a === "notes") setNotes(!notesOpen);
     else if (a === "voice") { if (FB) { if (fbOpen) setVoice(false); else { setVoice(true); FB.start(); } } }   // 🎙: panel + dictation
     else if (a === "help") help.hidden = !help.hidden;
-    else if (a === "timer") { t0 = performance.now(); pausedAt = 0; tick(); }
+    else if (a === "rec") { if (RECORD) RECORD.toggle(); }
+    else if (a === "timer") { t0 = slideT0 = performance.now(); planBase = (planned.get(all[order[cur]]) || 0) * 60000; pausedAt = 0; tick(); }
     else if (a === "pause") togglePause();
   }
   addEventListener("keydown", e => {
@@ -424,21 +505,31 @@
     else if (k === "o") act("overview");
     else if (k === "r") act("replay");
     else if (k === "n") act("notes");
+    else if (k === "e") { if (I18N) setLang(notesLang === I18N.alt ? I18N.src : I18N.alt); }   // work-163: notes FR | EN
     else if (k === "l") act("review");               // work-118: review panel
     else if (k === "?") act("help");
     else if (k === "t") act("timer");
+    else if (k === "+" || k === "=") skipTime(10);       // rehearsal: 10 s of student work simulated
+    else if (k === "-" || k === "_") skipTime(-10);
     else if (k === "k") { if (!NO_NOTES) act("pause"); }
     else if (k === "h") { if (!SCHOOL) toggleHidden(); }
     else if (k === "v") { if (FB) FB.toggle(); }          // dictate / stop (opens the voice-notes panel)
     else if (k === "V") { if (FB) setVoice(!fbOpen); }    // work-119: show / hide the voice-notes panel
+    else if (k === "m") { if (RECORD) RECORD.toggle(); }  // work-158: record the voice, slide changes stamped
+    else if (k === "M") { if (RECORD) RECORD.pause(); }   // work-158: pause / resume the recording
     else if (k === "p") presenterWindow();
     else if (k === "f") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
     else if (k === "s") { swarmOn = !swarmOn; sv.classList.toggle("hide", !swarmOn); reduced ? staticFrame() : (animating() ? start() : stop()); }
     else if (k === "a") { lavaOn = !lavaOn; lv.classList.toggle("hide", !lavaOn); if (!lavaOn) { lx.fillStyle = "#F4F8F9"; lx.fillRect(0, 0, LW, LH); } reduced ? staticFrame() : (animating() ? start() : stop()); }
   });
   document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); act(b.dataset.act); }));
+  let press = null;
+  const selText = () => { const g = getSelection(); return g && !g.isCollapsed ? g.toString().trim() : ""; };
+  view.addEventListener("pointerdown", e => { press = { x: e.clientX, y: e.clientY, t: performance.now(), sel: !!selText() }; }, true);
   view.addEventListener("click", e => {
     if (e.target.closest("a, button, #bar, #rvbadge")) return;
+    const p = press; press = null;
+    if (selText() || (p && (p.sel || performance.now() - p.t > 350 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 5))) return;
     lastInput = performance.now();
     const s = all[order[cur]];
     if (s.dataset.quiz) {                               // ConcepTest: a click on an option (box or letter chip) lights it
@@ -461,11 +552,12 @@
   });
 
   window.__go = n => goN(n);
-  window.__state = () => ({ n: +all[order[cur]].dataset.n, pos: cur, visible: order.length, notesOpen, rvOpen, fbOpen, showHidden, reduced, raf: !!raf, dots: dots.length });
+  window.__state = () => ({ n: +all[order[cur]].dataset.n, pos: cur, visible: order.length, notesOpen, rvOpen, fbOpen, showHidden, reduced, raf: !!raf, dots: dots.length,
+    notesLang, langs: I18N ? [I18N.src, I18N.alt] : [], minNow: minOf(all[order[cur]]), planEnd: planned.get("end") });
 
   function step(d) {
     if (REV && REV.on && REV.step(d)) return;
-    if (d > 0) { if (!ANIM.next()) go(cur + 1); } else go(cur - 1);
+    if (d > 0) { if (ANIM.next()) { if (RECORD) RECORD.mark("step"); } else go(cur + 1); } else go(cur - 1);
   }
   var REV = (() => {
     const D = window.LH_REVIEW;
@@ -709,6 +801,9 @@
   })();
   window.__fb = () => FB ? FB.state() : null;
   window.__fbMarkdown = () => FB ? FB.markdown() : "";
+
+  var RECORD = null;
+  window.__rec = () => RECORD ? RECORD.state() : null;
 
   var ANIM = (() => {
     const NSV = "http://www.w3.org/2000/svg", PX = IN, OFF = reduced || PRINT || NO_NOTES;
