@@ -827,6 +827,13 @@
         const v = f.boxes.map(b => rect(b, { fill: hex(b.bg) }, g, b.pad ?? pad));
         return { dur: f.ms || 700, set: s => v.forEach(e => e.style.opacity = s ? 0 : 1), frame: p => v.forEach(e => e.style.opacity = 1 - ease(p)) };
       },
+      reveal(f, g) {                                     // the shapes inside the box are really hidden until this step (no veil):
+        const stage = g.ownerSVGElement.parentNode, e = .03;   // for slides whose background moves (section slides)
+        const v = [...stage.querySelectorAll(":scope > .sh")].filter(x => { const p = k => parseFloat(x.style[k]) || 0;
+          return f.boxes.some(b => p("left") >= b.x - e && p("top") >= b.y - e && p("left") + p("width") <= b.x + b.w + e && p("top") + p("height") <= b.y + b.h + e); });
+        const op = (s, o) => { s.style.opacity = o; s.style.visibility = o ? "" : "hidden"; };
+        return { dur: f.ms || 500, set: s => v.forEach(x => op(x, s ? 1 : 0)), frame: p => v.forEach(x => op(x, Math.max(.01, ease(p)))) };
+      },
       fade(f, g) {                                       // the box goes pale (expired, deleted, replaced); still readable
         const to = f.to ?? .72, v = f.boxes.map(b => rect(b, { fill: hex(b.bg) }, g, pad * .6));
         return { dur: f.ms || 900, set: s => v.forEach(e => e.style.opacity = s ? to : 0), frame: p => v.forEach(e => e.style.opacity = to * ease(p)) };
