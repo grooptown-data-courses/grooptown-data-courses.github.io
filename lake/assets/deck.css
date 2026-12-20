@@ -207,6 +207,15 @@ svg.anim .aflow circle, svg.anim .amove { filter: drop-shadow(0 1px 3px rgba(15,
 #breplay[data-left]:not([data-left=""])::after { content: attr(data-left); position: absolute; top: -8px; right: -10px; font: 700 10px var(--font);
   background: #7C3AED; color: #fff; border-radius: 999px; padding: 1px 5px; }
 .tile svg.anim { display: none; }
+
+.sh.stoff { opacity: 0 !important; visibility: hidden !important; transition: opacity .3s ease, visibility .3s; }
+.stfold, .stchip { position: absolute; z-index: 6; font: 700 13pt var(--font); color: #5B21B6; background: #F3EEFE; border: 1.5px solid #7C3AED; border-radius: 999px; cursor: pointer; }
+.stfold { width: .34in; height: .34in; padding: 0; line-height: 1; }
+.stchip { height: .4in; padding: 0 .2in; background: rgba(255, 255, 255, .94); white-space: nowrap; box-shadow: 0 3px 14px rgba(15, 42, 61, .12); text-transform: uppercase; }
+.stfold:hover, .stchip:hover, .stfold:focus-visible, .stchip:focus-visible { background: #7C3AED; color: #fff; outline: none; }
+.stfold[hidden], .stchip[hidden], .tile .stfold, .tile .stchip { display: none; }
+@media (prefers-reduced-motion: reduce) { .sh.stoff { transition: none; } }
+@media print { .stfold, .stchip { display: none !important; } }
 #bar button[hidden] { display: none; }
 
 

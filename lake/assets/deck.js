@@ -119,7 +119,8 @@
     dots.length = n; setTargets(false);
   }
   function region(s) {                                  // where the hero shape is drawn (stage inches -> px)
-    const [x0, y0, x1, y1] = +s.dataset.n === 1 ? [8.9, 2.75, 12.85, 5.75] : [8.2, 0.9, 12.85, 6.3];
+    const beside = ANIM && ANIM.beside(s);              // work-225: a story card is open on this slide: the swarm moves next to it
+    const [x0, y0, x1, y1] = beside ? beside : +s.dataset.n === 1 ? [8.9, 2.75, 12.85, 5.75] : [8.2, 0.9, 12.85, 6.3];
     return { x: vx(x0), y: vy(y0), w: (x1 - x0) * IN * scale, h: (y1 - y0) * IN * scale };
   }
   function fillPts(pts, n) {
@@ -410,7 +411,16 @@
     try { if (bc) bc.postMessage(msg); } catch (e) {}
     try { localStorage.setItem("lh-web-deck-nav", JSON.stringify(msg)); } catch (e) {}
   }
-  function onRemote(msg) { if (!msg || !msg.n) return; const i = order.indexOf(all.findIndex(s => +s.dataset.n === msg.n)); if (i >= 0 && i !== cur) { fromRemote = true; go(i); fromRemote = false; } }
+  function sendStory(state) {                           // work-225: card opened / folded / closed in one window = the same in the other
+    const msg = { n: +all[order[cur]].dataset.n, story: state, deck: location.pathname, at: storyAt = Math.max(Date.now(), storyAt + 1) };
+    try { if (bc) bc.postMessage(msg); } catch (e) {}
+    try { localStorage.setItem("lh-web-deck-nav", JSON.stringify(msg)); } catch (e) {}
+  }
+  let storyAt = 0;
+  function onRemote(msg) { if (!msg || !msg.n) return;
+    if (msg.story) { if (msg.at <= storyAt) return; storyAt = msg.at;   // each message comes twice (channel + storage)
+      if (msg.deck === location.pathname && msg.n === +all[order[cur]].dataset.n) ANIM.setStory(msg.story); return; }
+    const i = order.indexOf(all.findIndex(s => +s.dataset.n === msg.n)); if (i >= 0 && i !== cur) { fromRemote = true; go(i); fromRemote = false; } }
   if (bc) bc.onmessage = e => onRemote(e.data);
   addEventListener("storage", e => { if (e.key === "lh-web-deck-nav") try { onRemote(JSON.parse(e.newValue)); } catch (err) {} });
 
@@ -517,6 +527,7 @@
     else if (k === "V") { if (FB) setVoice(!fbOpen); }    // work-119: show / hide the voice-notes panel
     else if (k === "m") { if (RECORD) RECORD.toggle(); }  // work-158: record the voice, slide changes stamped
     else if (k === "M") { if (RECORD) RECORD.pause(); }   // work-158: pause / resume the recording
+    else if (k === "c") ANIM.toggleStory();              // work-225: fold / open the TRUE STORY card
     else if (k === "p") presenterWindow();
     else if (k === "f") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
     else if (k === "s") { swarmOn = !swarmOn; sv.classList.toggle("hide", !swarmOn); reduced ? staticFrame() : (animating() ? start() : stop()); }
@@ -834,6 +845,24 @@
         const op = (s, o) => { s.style.opacity = o; s.style.visibility = o ? "" : "hidden"; };
         return { dur: f.ms || 500, set: s => v.forEach(x => op(x, s ? 1 : 0)), frame: p => v.forEach(x => op(x, Math.max(.01, ease(p)))) };
       },
+      story(f, g, c) {                                   // work-225: reveal + the swarm moves next to the card ("swarm") + the card folds to a chip
+        const base = FX.reveal(f, g), stage = g.ownerSVGElement.parentNode, b = f.boxes[0], st = c.story = { state: "closed", swarm: f.swarm || null, dots: f.dots || 1 };
+        const inside = x => { const p = k => parseFloat(x.style[k]) || 0, e = .03; return f.boxes.some(q => p("left") >= q.x - e && p("top") >= q.y - e && p("left") + p("width") <= q.x + q.w + e && p("top") + p("height") <= q.y + q.h + e); };
+        const card = [...stage.querySelectorAll(":scope > .sh")].filter(inside), big = card.reduce((m, x) => parseFloat(x.style.width) * parseFloat(x.style.height) > parseFloat(m.style.width) * parseFloat(m.style.height) ? x : m, card[0]);
+        const head = card.map(x => x.textContent.trim()).find(t => /^true story/i.test(t)) || "TRUE STORY", P = k => parseFloat(big.style[k]);
+        const button = (cls, label, title, css) => { const e = document.createElement("button"); e.type = "button"; e.className = cls; e.textContent = label; e.title = title; e.setAttribute("aria-label", title); Object.assign(e.style, css);
+          e.addEventListener("click", ev => { ev.stopPropagation(); e.blur(); toggleStory(); }); stage.append(e); return e; };
+        const fold = button("stfold", "–", "Fold the story (c)", { left: P("left") + P("width") - .46 + "in", top: P("top") + .12 + "in" });
+        const chip = button("stchip", "▸ " + head, "Open the story again (c)", { right: 13.3333 - P("left") - P("width") + "in", top: P("top") + P("height") - .36 + "in" });
+        st.put = state => {                              // closed (before its click) | open | folded
+          st.state = state; card.forEach(x => x.classList.toggle("stoff", state === "folded"));
+          fold.hidden = state !== "open"; chip.hidden = state !== "folded";
+          if (all[order[cur]] === c.s) { setTargets(!OFF); if (reduced) staticFrame(); else { idle = 0; start(); } }
+        };
+        const set = s => { base.set(s); const to = s ? "open" : "closed"; if (st.state !== to) st.put(to); };
+        fold.hidden = chip.hidden = true;
+        return { story: true, dur: base.dur, set, frame: p => { base.frame(p); if (st.state !== "open") st.put("open"); } };
+      },
       fade(f, g) {                                       // the box goes pale (expired, deleted, replaced); still readable
         const to = f.to ?? .72, v = f.boxes.map(b => rect(b, { fill: hex(b.bg) }, g, pad * .6));
         return { dur: f.ms || 900, set: s => v.forEach(e => e.style.opacity = s ? to : 0), frame: p => v.forEach(e => e.style.opacity = to * ease(p)) };
@@ -904,8 +933,8 @@
       let spec; try { spec = JSON.parse(tag.textContent); } catch (e) { console.warn("bad animation spec", s.dataset.n, e); return null; }
       const svg = mk("svg", { class: "anim", viewBox: `0 0 ${SW} ${SH}`, "aria-hidden": "true" });
       s.querySelector(".stage").append(svg);
-      const steps = spec.steps.map(st => ({ key: st.key, ms: st.ms, fx: st.fx.map(f => { const g = mk("g", {}, svg); const fn = FX[f.fx]; return fn ? { ...fn(f, g), delay: f.delay || 0 } : null; }).filter(Boolean) }));
-      const c = { s, steps, done: 0, run: null, raf: 0 };
+      const c = { s, steps: [], done: 0, run: null, raf: 0 };
+      const steps = c.steps = spec.steps.map(st => ({ key: st.key, ms: st.ms, fx: st.fx.map(f => { const g = mk("g", {}, svg); const fn = FX[f.fx]; return fn ? { ...fn(f, g, c), delay: f.delay || 0 } : null; }).filter(Boolean) }));
       steps.forEach(st => st.dur = st.ms || Math.max(0, ...st.fx.map(x => x.delay + x.dur)));
       ctl.set(s, c); return c;
     }
@@ -920,6 +949,7 @@
       if (i >= c.steps.length) { apply(c, c.steps.length); ui(); return; }
       apply(c, i); c.steps[i - 1] && c.steps[i - 1].fx.forEach(x => { if (x.transient) x.set(0); });
       const st = c.steps[i], t0s = performance.now(); c.run = i; ui();
+      if (c.story && c.story.state !== "open" && st.fx.some(x => x.story)) c.story.put("open");   // at once: c pressed right after the click folds the card
       const tick = now => {
         const t = now - t0s;
         st.fx.forEach(x => { const p = (t - x.delay) / x.dur; if (p >= 0 && p <= 1) x.frame(p); else if (p > 1) x.set(1); });
@@ -944,6 +974,17 @@
       const left = active.steps.slice(active.run != null ? active.run + 1 : active.done).filter(st => st.key).length;
       btn.dataset.left = left ? "▸" + left : ""; btn.title = "Replay the animation (r)" + (left ? ` · ${left} step${left > 1 ? "s" : ""} left: → shows the next one` : "");
     }
+    function setStory(to, tell) {
+      const c = active, st = c && c.story; if (!st || st.state === to) return;
+      const i = c.steps.findIndex(x => x.fx.some(y => y.story));
+      if (to === "closed") { if (OFF) return; stopRun(c); apply(c, 0); }
+      else {
+        if (c.run != null ? c.run <= i : c.done <= i) { stopRun(c); if (to === "open" && st.state === "closed") { apply(c, i); runStep(c, i); } else apply(c, i + 1); }
+        if (st.state !== to) st.put(to);
+      }
+      ui(); if (tell) sendStory(to);
+    }
+    function toggleStory() { const st = active && active.story; if (st) setStory(st.state === "open" ? "folded" : "open", true); }
     function finalAll() { all.forEach(s => { const c = build(s); if (c) { stopRun(c); apply(c, c.steps.length); } }); }
     return {
       enter(s) {
@@ -956,11 +997,14 @@
         const c = active; if (!c || OFF) return false;
         const from = c.run != null ? c.run + 1 : c.done, k = c.steps.findIndex((st, i) => i >= from && st.key);
         if (k < 0) return false;
-        stopRun(c); apply(c, k); runStep(c, k); return true;
+        stopRun(c); apply(c, k); runStep(c, k);
+        if (c.story && c.steps[k].fx.some(x => x.story)) sendStory("open");
+        return true;
       },
-      replay() { if (active && !OFF) { stopRun(active); apply(active, 0); if (!active.steps[0].key) runStep(active, 0); ui(); } },
+      replay() { if (active && !OFF) { stopRun(active); apply(active, 0); if (!active.steps[0].key) runStep(active, 0); ui(); if (active.story) sendStory("closed"); } },
+      setStory, toggleStory, beside: s => { const c = ctl.get(s), st = c && c.story; return st && st.state === "open" && (OFF || (active && active.s === s)) ? st.swarm : null; },   // a slide being entered starts closed
       finalAll,
-      state: () => active ? { n: +active.s.dataset.n, done: active.done, run: active.run, steps: active.steps.length, keyLeft: active.steps.slice(active.done).filter(st => st.key).length } : null,
+      state: () => active ? { n: +active.s.dataset.n, story: active.story ? active.story.state : null, done: active.done, run: active.run, steps: active.steps.length, keyLeft: active.steps.slice(active.done).filter(st => st.key).length } : null,
     };
   })();
   addEventListener("beforeprint", () => ANIM.finalAll());
