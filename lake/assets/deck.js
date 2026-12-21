@@ -300,10 +300,28 @@
     const ne = notesOf(s);
     nText.innerHTML = ne ? ne.innerHTML : "";   // HTML built by build_web.py from the PPTX runs / the json (escaped there)
     nText.lang = I18N ? notesLang : "";
+    foldPrep(s);
     langUI();
     const nx = all[order[cur + 1]];
     nNext.textContent = nx ? `Next: ${lab(nx)}. ${nx.dataset.title || ""}` : "Last slide";
     tick();
+  }
+  const PREP_OPEN = new Set(), PREP_RE = /^\W*(À LIRE AVANT LE COURS|READ BEFORE CLASS)\W*$/i, CLASS_RE = /^\W*(EN CLASSE|IN CLASS)\W*$/i;
+  function foldPrep(s) {
+    const ps = [...nText.children], i0 = ps.findIndex(p => p.tagName === "P" && PREP_RE.test(p.textContent.trim()));
+    if (i0 < 0) return;
+    let i1 = ps.findIndex((p, k) => k > i0 && p.tagName === "P" && CLASS_RE.test(p.textContent.trim()));
+    if (i1 < 0) i1 = ps.length;
+    const fr = /LIRE/i.test(ps[i0].textContent), key = (s.dataset.n || "") + ":" + (fr ? "fr" : "en");
+    const det = document.createElement("details"), sum = document.createElement("summary");
+    det.className = "prep"; det.open = PREP_OPEN.has(key);
+    sum.textContent = fr ? "À lire avant le cours (cliquer pour ouvrir)" : "Read before class (click to open)";
+    det.append(sum);
+    ps[i0].before(det);
+    for (const p of ps.slice(i0 + 1, i1)) det.append(p);
+    ps[i0].remove();
+    det.addEventListener("toggle", () => { if (det.open) PREP_OPEN.add(key); else PREP_OPEN.delete(key); });
+    sum.addEventListener("click", e => e.stopPropagation());
   }
   function langUI() {                                   // work-163: FR | EN switch of the notes header
     const box = $("#nlang"); if (!box) return;
