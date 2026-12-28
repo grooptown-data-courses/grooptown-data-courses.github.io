@@ -100,5 +100,52 @@ build did. Slide numbers = this web deck (`lake/#N`). A picture with no known li
 | 97 | `images/about-photo.png` | photo of the author, his own picture |
 | 97 | `logos/public/github.png` | GitHub icon, Simple Icons 16.39.0, CC0 |
 
+# RIGHTS: pictures of the public data mesh deck
+
+Slide numbers = this web deck (`mesh/#N`). Photos of people, book covers, icons and screenshots of the class
+deck are drawn again as own CC0 pictures; logos are free-licence versions or the product name in text.
+
+| Slides | Picture shown | Instead of (class deck) | What | Source and licence / why |
+|---|---|---|---|---|
+| 4 | `public/author-quote.png` | `2022/s02-zhamak.jpg` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 5 | `public/book-mesh.png` | `2022/parts/cover-data-mesh.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 5 | `public/articles.png` | `2022/parts/fowler.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 5 | `public/book-design.png` | `2022/parts/cover-everyday-things.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 5 | `public/book-ddd.png` | `2022/parts/cover-ddd.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 5 | `public/book-evolution.png` | `2022/parts/cover-evolutionary.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 7 | `–` | `2022/parts/logo-yahoo.png` | product name written instead: **Yahoo** | logo cut from the 2022 deck: file licence not documented, trademark of its owner; not published |
+| 7 | `–` | `2022/parts/logo-netscape.png` | product name written instead: **Netscape** | logo cut from the 2022 deck: file licence not documented, trademark of its owner; not published |
+| 7 | `–` | `2022/parts/logo-aol.png` | product name written instead: **AOL** | logo cut from the 2022 deck: file licence not documented, trademark of its owner; not published |
+| 7 | `–` | `2022/parts/logo-google.png` | product name written instead: **Google** | logo cut from the 2022 deck: file licence not documented, trademark of its owner; not published |
+| 7 | `–` | `2022/parts/logo-facebook.png` | product name written instead: **Facebook** | logo cut from the 2022 deck: file licence not documented, trademark of its owner; not published |
+| 7 | `–` | `2022/parts/logo-amazon.png` | product name written instead: **Amazon** | logo cut from the 2022 deck: file licence not documented, trademark of its owner; not published |
+| 7 | `–` | `2022/parts/logo-instagram.png` | product name written instead: **Instagram** | logo cut from the 2022 deck: file licence not documented, trademark of its owner; not published |
+| 7 | `–` | `2022/parts/logo-uniswap.png` | product name written instead: **Uniswap** | logo cut from the 2022 deck: file licence not documented, trademark of its owner; not published |
+| 7 | `–` | `2022/parts/logo-kraken.png` | product name written instead: **Kraken** | logo cut from the 2022 deck: file licence not documented, trademark of its owner; not published |
+| 7 | `–` | `2022/parts/logo-crypto-row.png` | product name written instead: **Bitcoin · Ethereum** | logo cut from the 2022 deck: file licence not documented, trademark of its owner; not published |
+| 7 | `public/logos/teradata.png` | `2022/parts/logo-teradata.png` | kept | Teradata logo (2024), Wikimedia Commons, public domain (text logo) (copy of the lake deck's file) |
+| 7 | `public/logos/hadoop.png` | `2022/parts/logo-hadoop.png` | kept | Apache Hadoop icon, Simple Icons 16.39.0, Apache License 2.0 (copy of the lake deck's file) |
+| 7 | `public/logos/hive.png` | `2022/parts/logo-hive.png` | kept | Apache Hive icon, Simple Icons 16.39.0, Apache License 2.0 (copy of the lake deck's file) |
+| 7 | `public/logos/pig.png` | `2022/parts/logo-pig.png` | kept | Apache Pig logo, Wikimedia Commons, Apache License 2.0 (copy of the lake deck's file) |
+| 7 | `public/logos/kubernetes.png` | `2022/parts/logo-kubernetes.png` | kept | Kubernetes icon, Simple Icons 16.39.0, CC0 (copy of the lake deck's file) |
+| 7 | `public/logos/aws-s3.png` | `2022/parts/logo-s3.png` | kept | Amazon S3 icon, official AWS Architecture Icons package (AWS allows its use in presentations) (copy of the lake deck's file) |
+| 7 | `public/logos/airflow.png` | `2022/parts/logo-airflow.png` | kept | Apache Airflow icon, Simple Icons 16.39.0, Apache License 2.0 (copy of the lake deck's file) |
+| 7 | `–` | `2022/parts/logo-aws-analytics.png` | product name written instead: **AWS** | logo cut from the 2022 deck: file licence not documented, trademark of its owner; not published |
+| 7 | `public/logos/bigquery.png` | `2022/parts/logo-bigquery.png` | kept | Google BigQuery icon, Simple Icons 16.39.0, CC0 (copy of the lake deck's file) |
+| 16 | `public/team.png` | `2022/parts/icon-team.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 16 | `public/analyst.png` | `2022/parts/icon-analyst.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 21 | `public/bounded-contexts.png` | `2022/s37-bounded-context.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 21 | `public/sticky-wall.png` | `2022/s37-event-storming.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 22 | `public/archetype-source.png` | `2022/crops/s34-archetype-icons-0-0-1-0.27.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 22 | `public/archetype-aggregate.png` | `2022/crops/s34-archetype-icons-0-0.4-1-0.67.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 22 | `public/archetype-consumer.png` | `2022/crops/s34-archetype-icons-0-0.74-1-1.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 29 | `public/customer-wheel.png` | `2022/s89-customer-entity.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 35 | `public/stars-board.png` | `2022/s44-satisfaction.jpg` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 37 | `public/slo-bar.png` | `2022/s48-slo-gauge.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 37 | `public/distribution.png` | `2022/s48-shape.png` | kept | own drawing of this course, drawn by code, CC0; text set in Carlito (OFL) |
+| 49 | `public/logos/kubernetes.png` | – | kept | Kubernetes icon, Simple Icons 16.39.0, CC0 (copy of the lake deck's file) |
+| 49 | `public/logos/aws-s3.png` | – | kept | Amazon S3 icon, official AWS Architecture Icons package (AWS allows its use in presentations) (copy of the lake deck's file) |
+| 49 | `public/logos/airflow.png` | – | kept | Apache Airflow icon, Simple Icons 16.39.0, Apache License 2.0 (copy of the lake deck's file) |
+
 Full-slide background pictures of the title and section slides are never published: the web deck draws
 its own live background instead.

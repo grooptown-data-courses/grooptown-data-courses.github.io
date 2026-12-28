@@ -86,12 +86,57 @@
 <p><strong>Mission:</strong> make it easy and safe for every pair of your mesh to publish and consume products (self-serve platform). Each mesh has its own platform pair and its own platform: the three platforms meet the same requirements below but are built independently. You start from a <strong>minimal template repository</strong> (<code>template-repo/</code> of the kit: one staging and one output-port dbt model on DuckDB with tests, one Airflow DAG, one ODCS contract with its check, a CI; its README lists what is left for you) and build the rest yourselves: the BigQuery output port, the shared CI, the DAG factory, the conventions and the onboarding. A teacher fallback exists, but it is not given to you. <strong>No heavy infrastructure:</strong> the platform of a pair is a template, a CI and conventions, not a cluster.</p>
 <p><strong>Minimum (required):</strong></p>
 <ul>
-<li>The <strong>data-product template</strong>: 1 data product = 1 public GitHub repository created from the template (dbt + DuckDB for local dev, a BigQuery output-port profile with <code>maximum_bytes_billed</code> = 1 GB, a contract, tests, a <code>make</code> or one-command entry point).</li>
-<li><strong>Shared CI</strong>: every product repository calls one reusable GitHub Actions workflow kept in your repository; on every PR it validates the contract, runs <code>dbt build</code> on DuckDB and <code>datacontract test</code> on a sample.</li>
+<li>The <strong>data-product template</strong>: 1 data product = 1 public GitHub repository created from the template, named <code>mesh-&lt;x&gt;-data-product-&lt;product&gt;</code> (see "Repository names" below) (dbt + DuckDB for local dev, a BigQuery output-port profile with <code>maximum_bytes_billed</code> = 1 GB, a contract, tests, a <code>make</code> or one-command entry point).</li>
+<li><strong>Shared CI</strong>: one reusable GitHub Actions workflow, <code>.github/workflows/product-ci.yml</code> (<code>on: workflow_call</code>), kept in <strong>your platform repository <code>mesh-&lt;x&gt;-platform</code></strong>, not in the registry. Every product repository calls it; on every PR it validates the contract, runs <code>dbt build</code> on DuckDB and <code>datacontract test</code> on a sample.</li>
 <li><strong>Shared conventions</strong> (naming of datasets, models and DAGs; dbt profile; how a product declares its schedule), written in one page.</li>
 <li>A <strong>DAG factory</strong>: one Airflow DAG per data product, generated from a small declaration in each product repository (or in the registry); it runs on a <strong>local Airflow</strong> that every pair can start on its laptop.</li>
 <li>An <strong>onboarding guide</strong> that another pair of your mesh tests: from zero to a published, contracted output port in <strong>under 30 minutes</strong> (time measured at M1).</li>
 </ul>
+<p><strong>Repository names (set by Thibaut, like the data-size rule: your council cannot change them).</strong> Every repository of the project is public and lives in the GitHub organisation <code>grooptown-data-courses</code>, next to your registry. <code>&lt;x&gt;</code> is your mesh letter in lowercase (<code>a</code>, <code>b</code> or <code>c</code>).</p>
+<p><strong>Who creates them: you, in the organisation.</strong> Once <code>TEAMS.md</code> is published (before Fri 22/01), Thibaut invites every student as a <strong>member</strong> of <code>grooptown-data-courses</code> (accept the invitation from the GitHub e-mail or notification); members may create public repositories there. To create a product repository: open the template repository <a href="https://github.com/grooptown-data-courses/mesh-product-template-2027"><code>grooptown-data-courses/mesh-product-template-2027</code></a> (the minimal template above), click <strong>Use this template → Create a new repository</strong>, choose the owner <strong><code>grooptown-data-courses</code></strong> (not your own account), type the name from the table below and keep it <strong>Public</strong>. The platform pair creates <code>mesh-&lt;x&gt;-platform</code> the same way. Once your platform pair's template exists, domain pairs start from it instead (§7 "Platform late").</p>
+<table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>Owner</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mesh-registry-&lt;x&gt;</code> (exists, given by the teacher)</td>
+<td>the whole mesh, by pull request</td>
+<td><strong>declarations only</strong>: <code>mesh.yaml</code>, contracts, access files, charters, decisions, minutes, policies, and its own CI given by the teacher. No product code, no shared CI</td>
+</tr>
+<tr>
+<td><code>mesh-&lt;x&gt;-platform</code></td>
+<td>platform pair</td>
+<td>the reusable workflow <code>.github/workflows/product-ci.yml</code>, your mesh's product template, the conventions page, the onboarding guide (and the DAG factory)</td>
+</tr>
+<tr>
+<td><code>mesh-&lt;x&gt;-data-product-&lt;product&gt;</code></td>
+<td>the pair that owns the product</td>
+<td>one data product: ingestion, dbt models, tests, its contract file, its README</td>
+</tr>
+<tr>
+<td><code>mesh-&lt;x&gt;-governance</code> (optional)</td>
+<td>governance pair</td>
+<td>code that does not fit in the registry, for example the generator of the catalog page</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>&lt;product&gt;</code> = the name of the product's contract (its output port) in kebab case: lowercase letters, digits and hyphens. <strong>One product = one repository.</strong> A product with two output ports takes the name of its main contract. At most 60 characters in all.</li>
+<li>Example: pair <code>a_energy</code> of Mesh A publishes the contract <code>energy_hourly</code> (file <code>products/a_energy/energy_hourly.odcs.yaml</code> in <code>mesh-registry-a</code>); its repository is <code>mesh-a-data-product-energy-hourly</code>, and Mesh A's platform repository is <code>mesh-a-platform</code>.</li>
+<li>A product repository calls the shared CI in one job. Example, the file <code>.github/workflows/ci.yml</code> of <code>mesh-a-data-product-energy-hourly</code>:</li>
+</ul>
+<pre><code class="language-yaml">name: product-ci
+on: [pull_request]
+jobs:
+  product:
+    uses: grooptown-data-courses/mesh-a-platform/.github/workflows/product-ci.yml@main
+    secrets: inherit
+</code></pre>
 <p><strong>Your mesh's VM (only if your mesh wants it):</strong> your pair <strong>runs your mesh's virtual machine</strong> (§4.5): you have SSH access with administrator rights, you decide what the mesh shares on it, you give access to the others and you keep it up. No milestone needs it: the minimum above runs on laptops, GitHub and BigQuery.</p>
 <p><strong>Bonus (optional):</strong> one <strong>shared Airflow per mesh</strong> hosted on your mesh's VM (§4.5), where every pair sees its DAGs and which may <strong>publish the output ports to BigQuery</strong> with your mesh's service account; deploy on merge to <code>main</code> and push of the repository's GitHub secrets to the shared infrastructure; a <code>mesh_health</code> product (freshness and test results of every output port of your mesh).</p>
 <p><strong>Access workflow (already built for you):</strong> a consumer opens a PR in your mesh's registry, the producer approves it, and after the merge a GitHub Action of the registry gives the read right in BigQuery by itself (§4.3). You have no special right and nothing to do: nobody in the mesh is IAM admin.</p>
@@ -109,7 +154,7 @@
 <p>Platform and governance pairs are graded with the same weights as domain pairs; their "product quality" criterion is read for their track (see the rubric). They also <strong>consume</strong> at least one product of their mesh (for example the catalog reads every contract, the scorecard reads the freshness of every output port).</p>
 <h2>4. How the mesh works</h2>
 <h3>4.1 The mesh registry</h3>
-<p>One shared Git repository <strong>per mesh</strong>, <code>mesh-registry-a</code>, <code>mesh-registry-b</code> and <code>mesh-registry-c</code> (links sent before 22/01). The three have the same structure and CI; <code>mesh.yaml</code> says which mesh it is and lists its 5 pairs (each pair adds its own entry in its charter PR; the file shows a finished list in a comment). Every file you fill has a complete example next to it or in a comment:</p>
+<p>One shared Git repository <strong>per mesh</strong>, <code>mesh-registry-a</code>, <code>mesh-registry-b</code> and <code>mesh-registry-c</code> (links sent before 22/01). The three have the same structure and CI; <code>mesh.yaml</code> says which mesh it is and lists its 5 pairs (each pair adds its own entry in its charter PR; the file shows a finished list in a comment). The registry holds <strong>declarations only</strong>: the code of your products lives in <code>mesh-&lt;x&gt;-data-product-&lt;product&gt;</code> repositories and the shared CI in <code>mesh-&lt;x&gt;-platform</code> (repository names: §3.2). Every file you fill has a complete example next to it or in a comment:</p>
 <pre><code class="language-text">mesh-registry-&lt;a|b|c&gt;/
 ├── mesh.yaml            mesh letter, its pairs and tracks (each pair adds itself)
 ├── policies/            global rules (governance pair) + their checks

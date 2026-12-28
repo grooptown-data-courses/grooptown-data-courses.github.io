@@ -300,11 +300,27 @@
     const ne = notesOf(s);
     nText.innerHTML = ne ? ne.innerHTML : "";   // HTML built by build_web.py from the PPTX runs / the json (escaped there)
     nText.lang = I18N ? notesLang : "";
+    linkNotes();
     foldPrep(s);
     langUI();
     const nx = all[order[cur + 1]];
     nNext.textContent = nx ? `Next: ${lab(nx)}. ${nx.dataset.title || ""}` : "Last slide";
     tick();
+  }
+  const URL_RE = /https?:\/\/[^\s<>"'«»]+/g;
+  function linkNotes() {
+    const w = document.createTreeWalker(nText, NodeFilter.SHOW_TEXT), hits = [];
+    for (let t; (t = w.nextNode());) if (!t.parentElement.closest("a") && /https?:\/\//.test(t.nodeValue)) hits.push(t);
+    for (const t of hits) {
+      const txt = t.nodeValue, frag = document.createDocumentFragment(); let last = 0;
+      for (const m of txt.matchAll(URL_RE)) {
+        const url = m[0].replace(/[.,;:!?)\]»]+$/, ""); if (!url) continue;
+        frag.append(txt.slice(last, m.index));
+        const a = document.createElement("a"); a.className = "lnk"; a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = url;
+        a.addEventListener("click", e => e.stopPropagation()); frag.append(a); last = m.index + url.length;
+      }
+      frag.append(txt.slice(last)); t.replaceWith(frag);
+    }
   }
   const PREP_OPEN = new Set(), PREP_RE = /^\W*(À LIRE AVANT LE COURS|READ BEFORE CLASS)\W*$/i, CLASS_RE = /^\W*(EN CLASSE|IN CLASS)\W*$/i;
   function foldPrep(s) {
@@ -439,7 +455,53 @@
     if (msg.story) { if (msg.at <= storyAt) return; storyAt = msg.at;   // each message comes twice (channel + storage)
       if (msg.deck === location.pathname && msg.n === +all[order[cur]].dataset.n) ANIM.setStory(msg.story); return; }
     const i = order.indexOf(all.findIndex(s => +s.dataset.n === msg.n)); if (i >= 0 && i !== cur) { fromRemote = true; go(i); fromRemote = false; } }
-  if (bc) bc.onmessage = e => onRemote(e.data);
+  const LASER = (() => {
+    const KEY = "lh-web-deck-laser", IDLE_MS = 2000;
+    const el = document.createElement("div"); el.id = "laser"; el.className = "idle"; el.setAttribute("aria-hidden", "true");
+    document.body.append(el);
+    if (reduced) document.body.classList.add("laser-plain");
+    let pref = null; try { pref = localStorage.getItem(KEY); } catch (e) {}
+    let timer = 0, raf3 = 0, pending = null, last = null;   // last = {u, v}: where the dot is, as a share of the slide
+    const auto = () => NO_NOTES || PRESENTER || !!document.fullscreenElement;
+    const on = () => !PRINT && (pref === "on" || (pref !== "off" && auto()));
+    const curN = () => +all[order[cur]].dataset.n;
+    function stageRect() { const st = all[order[cur]] && all[order[cur]].querySelector(".stage"); return st ? st.getBoundingClientRect() : null; }
+    function sync() { document.body.classList.toggle("laser-on", on()); if (!on()) hide(false); }
+    function place(u, v) { const r = stageRect(); if (!r) return; el.style.left = (r.left + u * r.width) + "px"; el.style.top = (r.top + v * r.height) + "px"; }
+    function show(u, v, link) {
+      if (!on()) return; last = { u, v }; place(u, v); el.classList.remove("idle"); el.classList.toggle("link", !!link);
+      clearTimeout(timer); timer = setTimeout(() => hide(true), IDLE_MS);
+    }
+    function hide(tell) { clearTimeout(timer); el.classList.add("idle"); last = null; if (tell) post({ hide: true }); }
+    function post(l) {                                  // at most one message per frame
+      if (!bc) return; pending = l;
+      if (!raf3) raf3 = requestAnimationFrame(() => { raf3 = 0;
+        try { bc.postMessage({ laser: pending, n: curN(), deck: location.pathname, from: PRESENTER ? "presenter" : "audience" }); } catch (e) {} });
+    }
+    function move(e) {
+      if (!on() || e.pointerType === "touch") return;
+      const r = stageRect(); if (!r) return;
+      const t = e.target, inView = t && t.closest && t.closest("#view") && !t.closest("#bar, #rvbadge, .stfold, .stchip");
+      const u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
+      if (!inView || !ov.hidden || !help.hidden || u < 0 || u > 1 || v < 0 || v > 1) { if (last) hide(true); return; }
+      const link = !!t.closest("a, .opt, button");
+      show(u, v, link); post({ u, v, link });
+    }
+    function remote(msg) {
+      if (msg.deck !== location.pathname || msg.n !== curN()) return;
+      if (msg.laser.hide) hide(false); else show(msg.laser.u, msg.laser.v, msg.laser.link);
+    }
+    function toggle() { pref = on() ? "off" : "on"; try { localStorage.setItem(KEY, pref); } catch (e) {} sync(); }
+    addEventListener("pointermove", move, { passive: true });
+    document.addEventListener("pointerleave", () => { if (last) hide(true); });
+    document.addEventListener("fullscreenchange", sync);
+    addEventListener("storage", e => { if (e.key === KEY) { pref = e.newValue; sync(); } });
+    addEventListener("resize", () => { if (last) place(last.u, last.v); });
+    sync();
+    return { remote, toggle, sync, slideChanged: () => { if (last) place(last.u, last.v); },
+      state: () => ({ on: on(), pref, visible: !el.classList.contains("idle"), x: parseFloat(el.style.left) || 0, y: parseFloat(el.style.top) || 0 }) };
+  })();
+  if (bc) bc.onmessage = e => (e.data && e.data.laser ? LASER.remote(e.data) : onRemote(e.data));
   addEventListener("storage", e => { if (e.key === "lh-web-deck-nav") try { onRemote(JSON.parse(e.newValue)); } catch (err) {} });
 
   function go(i, animate = true) {
@@ -546,6 +608,7 @@
     else if (k === "m") { if (RECORD) RECORD.toggle(); }  // work-158: record the voice, slide changes stamped
     else if (k === "M") { if (RECORD) RECORD.pause(); }   // work-158: pause / resume the recording
     else if (k === "c") ANIM.toggleStory();              // work-225: fold / open the TRUE STORY card
+    else if (k === "d") LASER.toggle();                  // work-280: laser pointer on / off
     else if (k === "p") presenterWindow();
     else if (k === "f") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
     else if (k === "s") { swarmOn = !swarmOn; sv.classList.toggle("hide", !swarmOn); reduced ? staticFrame() : (animating() ? start() : stop()); }
@@ -582,7 +645,7 @@
 
   window.__go = n => goN(n);
   window.__state = () => ({ n: +all[order[cur]].dataset.n, pos: cur, visible: order.length, notesOpen, rvOpen, fbOpen, showHidden, reduced, raf: !!raf, dots: dots.length,
-    notesLang, langs: I18N ? [I18N.src, I18N.alt] : [], minNow: minOf(all[order[cur]]), planEnd: planned.get("end") });
+    notesLang, langs: I18N ? [I18N.src, I18N.alt] : [], minNow: minOf(all[order[cur]]), planEnd: planned.get("end"), laser: LASER.state() });
 
   function step(d) {
     if (REV && REV.on && REV.step(d)) return;
@@ -858,7 +921,7 @@
       },
       reveal(f, g) {                                     // the shapes inside the box are really hidden until this step (no veil):
         const stage = g.ownerSVGElement.parentNode, e = .03;   // for slides whose background moves (section slides)
-        const v = [...stage.querySelectorAll(":scope > .sh")].filter(x => { const p = k => parseFloat(x.style[k]) || 0;
+        const v = [...stage.querySelectorAll(":scope > .sh, :scope > svg.ln")].filter(x => { const p = k => parseFloat(x.style[k]) || 0;
           return f.boxes.some(b => p("left") >= b.x - e && p("top") >= b.y - e && p("left") + p("width") <= b.x + b.w + e && p("top") + p("height") <= b.y + b.h + e); });
         const op = (s, o) => { s.style.opacity = o; s.style.visibility = o ? "" : "hidden"; };
         return { dur: f.ms || 500, set: s => v.forEach(x => op(x, s ? 1 : 0)), frame: p => v.forEach(x => op(x, Math.max(.01, ease(p)))) };
@@ -932,6 +995,11 @@
               if (local < 0 || local > r.L || t > dur) { d.setAttribute("opacity", 0); return; }
               const [x, y, h] = r.at(local); d.setAttribute("cx", x); d.setAttribute("cy", y); d.setAttribute("opacity", h ? 0 : Math.min(1, local / 12, (r.L - local) / 12 + .15)); })); } };
       },
+      scene(f, g, c) {                                   // work-274: a canvas teaching scene (2D / 3D) of the deck, step "go" = state N
+        const inst = sceneOf(f, c), k = f.go || 1;
+        if (!inst) return { dur: 0, set() {}, frame() {} };
+        return { dur: f.ms || inst.ms(k), set: s => inst.mark(k, s), frame: p => inst.play(k, p) };
+      },
       move(f, g) {                                       // a labelled marker (pointer, record, request) goes along the route and stays
         const c = col(f.color), r = poly(f.routes[0]), grp = mk("g", { class: "amove" }, g), fs = (f.pt || 12) * 96 / 72, lab = f.label || "";
         const w = lab ? Math.max(28, lab.length * fs * .56 + 16) : 18, h = lab ? fs + 10 : 18;
@@ -943,6 +1011,51 @@
           set: s => { put(s ? r.L : 0); grp.style.opacity = s || early ? 1 : 0; }, frame: p => { grp.style.opacity = 1; put(ease(p) * r.L); } };
       },
     };
+
+    function sceneOf(f, c) {
+      const reg = window.LH_SCENES || {}, S = reg[f.scene];
+      if (!S) { console.warn("scene not loaded:", f.scene, "(assets/scenes/" + f.scene + ".js)"); return null; }
+      c.scenes = c.scenes || {};
+      if (c.scenes[f.scene]) return c.scenes[f.scene];
+      const stage = c.s.querySelector(".stage"), at = f.at || [0, 0, 13.3333, 7.5], e = .03;
+      const host = document.createElement("div"); host.className = "lhscene"; host.dataset.scene = f.scene;
+      Object.assign(host.style, { left: at[0] + "in", top: at[1] + "in", width: at[2] + "in", height: at[3] + "in" });
+      const cv = document.createElement("canvas"); cv.setAttribute("role", "img"); cv.setAttribute("aria-label", S.label || f.scene);
+      host.append(cv); stage.append(host);
+      const hideBoxes = f.hide || [at];
+      [...stage.querySelectorAll(":scope > .sh, :scope > svg.ln, :scope > .pic, :scope > .tbl, :scope > .shot")].forEach(x => { const p = k => parseFloat(x.style[k]) || 0;
+        if (hideBoxes.some(b => p("left") >= b[0] - e && p("top") >= b[1] - e && p("left") + p("width") <= b[0] + b[2] + e && p("top") + p("height") <= b[1] + b[3] + e)) {
+          x.style.visibility = "hidden"; x.classList.add("lhscene-under"); } });
+      const ctx = cv.getContext("2d"), w = at[2] * IN, h = at[3] * IN, N = S.steps || 1, done = new Array(N + 1).fill(false);
+      const api = { w, h, reduced: OFF, rnd: seed => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; } };
+      const sc = S.create(api);
+      let from = 0, to = 0, p = 1, playing = 0, raf2 = 0, born = performance.now(), cw = 0;
+      const target = () => { let k = 0; for (let i = 1; i <= N; i++) if (done[i]) k = i; return k; };
+      function size() {
+        const dpr = Math.min(2, devicePixelRatio || 1), k = Math.max(.25, scale) * dpr, W2 = Math.round(w * k), H2 = Math.round(h * k);
+        if (W2 !== cw) { cv.width = W2; cv.height = H2; cw = W2; }
+        ctx.setTransform(W2 / w, 0, 0, H2 / h, 0, 0);
+      }
+      function paint(still) {
+        size(); ctx.clearRect(0, 0, w, h);
+        sc.draw(ctx, { from, to, p, t: still ? (S.still || 4) : (performance.now() - born) / 1000, w, h, still: !!still });
+      }
+      const here = () => cur >= 0 && all[order[cur]] === c.s;
+      function loop2() { raf2 = 0; if (OFF || !here() || document.hidden) return; paint(false); raf2 = requestAnimationFrame(loop2); }
+      const inst = {
+        ms: k => (S.ms && S.ms[k]) || 1200,
+        mark(k, s) { done[k] = !!s; if (playing === k) playing = 0; if (!playing) { from = to = target(); p = 1; } if (OFF) paint(true); },
+        play(k, q) { playing = q < 1 ? k : 0; from = k - 1; to = k; p = Math.max(0, Math.min(1, q)); if (!playing) { from = to = k; p = 1; } },
+        wake() { if (OFF) { from = to = N; p = 1; paint(true); return; } if (!raf2) raf2 = requestAnimationFrame(loop2); },
+        state: () => ({ scene: f.scene, from, to, p, steps: N }),
+      };
+      if (OFF) { done.fill(true); from = to = N; } else paint(false);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden && here()) inst.wake(); });
+      addEventListener("resize", () => { if (here() || OFF) setTimeout(() => paint(OFF), 200); });
+      c.scenes[f.scene] = inst;
+      if (OFF) requestAnimationFrame(() => paint(true));
+      return inst;
+    }
 
     const ctl = new Map();                              // slide -> controller
     function build(s) {
@@ -1008,6 +1121,7 @@
       enter(s) {
         if (active && active.s !== s) { stopRun(active); apply(active, active.steps.length); }
         active = build(s);
+        if (active && active.scenes) Object.values(active.scenes).forEach(x => x.wake());   // work-274: scene loop of this slide
         if (active && active.s === s) { if (OFF) apply(active, active.steps.length); else { apply(active, 0); if (!active.steps[0].key) runStep(active, 0); } }
         ui();
       },
@@ -1022,7 +1136,7 @@
       replay() { if (active && !OFF) { stopRun(active); apply(active, 0); if (!active.steps[0].key) runStep(active, 0); ui(); if (active.story) sendStory("closed"); } },
       setStory, toggleStory, beside: s => { const c = ctl.get(s), st = c && c.story; return st && st.state === "open" && (OFF || (active && active.s === s)) ? st.swarm : null; },   // a slide being entered starts closed
       finalAll,
-      state: () => active ? { n: +active.s.dataset.n, story: active.story ? active.story.state : null, done: active.done, run: active.run, steps: active.steps.length, keyLeft: active.steps.slice(active.done).filter(st => st.key).length } : null,
+      state: () => active ? { n: +active.s.dataset.n, scenes: active.scenes ? Object.values(active.scenes).map(x => x.state()) : [], story: active.story ? active.story.state : null, done: active.done, run: active.run, steps: active.steps.length, keyLeft: active.steps.slice(active.done).filter(st => st.key).length } : null,
     };
   })();
   addEventListener("beforeprint", () => ANIM.finalAll());

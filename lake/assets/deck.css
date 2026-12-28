@@ -106,6 +106,7 @@ body.nresizing, body.nresizing * { cursor: col-resize !important; user-select: n
 #nnext { padding: 8px 18px; color: var(--slate); font-size: 14px; border-bottom: 1px solid var(--mist); }
 #ntext { padding: 14px 18px 30px; overflow: auto; white-space: pre-wrap; line-height: 1.45; flex: 1; }
 #ntext p { margin: 0; } #ntext p.gap { height: .7em; } #ntext b { font-weight: 800; }
+#ntext a.lnk { overflow-wrap: anywhere; z-index: auto; }
 #ntext p.src { font-size: .78em; color: #5b6478; font-style: italic; }
 
 .slide > .notes-alt { display: none; }
@@ -137,7 +138,28 @@ body.presenter #notes { font-size: 20px; } body.presenter #ntext { font-size: 21
 .hbox td { padding: 4px 16px 4px 0; vertical-align: top; } kbd { font-family: var(--mono); background: var(--canvas); border: 1px solid var(--mist); border-radius: 4px; padding: 0 4px; }
 #fps { position: fixed; top: 12px; left: 12px; z-index: 9; font: 12px var(--mono); background: #fff; padding: 2px 6px; border-radius: 4px; display: none; }
 
+
+body.laser-on #view, body.laser-on #view * { cursor: none !important; }
+body.laser-on #bar, body.laser-on #bar *, body.laser-on .stfold, body.laser-on .stchip { cursor: pointer !important; }
+#laser { position: fixed; left: -100px; top: -100px; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+         z-index: 6; pointer-events: none; opacity: 1;
+         background: radial-gradient(circle at 38% 35%, #FFD5D5 0 14%, #FF3B3B 30%, #E00000 72%, #B80000 100%);
+         box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), 0 0 10px 3px rgba(255, 40, 40, .55), 0 0 26px 10px rgba(255, 40, 40, .22);
+         transition: opacity .45s ease, width .15s ease, height .15s ease, margin .15s ease; }
+#laser::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; pointer-events: none;
+                background: radial-gradient(circle, rgba(255, 60, 60, .28) 0, rgba(255, 60, 60, 0) 70%); animation: laserglow 1.6s ease-in-out infinite; }
+#laser.link { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+#laser.idle { opacity: 0; }
+body:not(.laser-on) #laser { display: none; }
+@keyframes laserglow { 0%, 100% { transform: scale(.85); opacity: .75; } 50% { transform: scale(1.2); opacity: 1; } }
+body.laser-plain #laser { transition: none; box-shadow: 0 0 0 2px #fff; background: #E00000; }
+body.laser-plain #laser::after { display: none; }
+body.laser-plain #laser.idle { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
+  #laser { transition: none; box-shadow: 0 0 0 2px #fff; background: #E00000; }
+  #laser::after { display: none; }
+  #laser.idle { display: none; }
   .slide.active { animation: none; }
   #bar button, .opt.picked::after, .opt.picked::before { animation: none !important; }
 }
@@ -146,7 +168,7 @@ body.presenter #notes { font-size: 20px; } body.presenter #ntext { font-size: 21
 @page { size: 13.3333in 7.5in; margin: 0; }
 @media print {
   html, body { overflow: visible; height: auto; background: #fff; }
-  #lava, #swarm, #bar, #notes, #overview, #help, #fps, .hairline, #foot { display: none !important; }
+  #lava, #swarm, #bar, #notes, #overview, #help, #fps, .hairline, #foot, #laser { display: none !important; }
   #view { position: static; }
   #frame { position: static; transform: none !important; width: auto; height: auto; }
   .slide { display: block !important; position: relative; width: 13.3333in; height: 7.5in; overflow: hidden; break-after: page; animation: none !important;
@@ -205,6 +227,8 @@ body.student [data-teacher] { display: none !important; }
 
 svg.anim { position: absolute; left: 0; top: 0; width: 13.3333in; height: 7.5in; pointer-events: none; overflow: visible; }
 svg.anim .atext { font-family: var(--font); }
+.lhscene { position: absolute; pointer-events: none; }   
+.lhscene canvas { display: block; width: 100%; height: 100%; }
 svg.anim .aglow { filter: drop-shadow(0 0 6px rgba(14, 143, 130, .35)); }
 svg.anim .aflow circle, svg.anim .amove { filter: drop-shadow(0 1px 3px rgba(15, 42, 61, .3)); }
 #breplay { position: relative; }

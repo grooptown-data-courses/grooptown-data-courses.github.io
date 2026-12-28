@@ -39,30 +39,26 @@ pre code{background:none;color:inherit;padding:0}
 </style>
 <p style="font-size:14px;margin:0 0 18px"><a href="../">← Course home</a></p>
 <div class="kicker">3iL Rodez · 11–12 January 2027</div>
-<h1>Data engineering: two days on your laptop</h1>
-<p class="lead">Monday 11 and Tuesday 12 January, 8:30–12:00 and 13:30–16:45 (room given by 3iL). What to install
-before Monday, and the links you use in class. Slides are shared on the school's own space, not here.</p>
-<div class="box"><b>Once, before the first session</b>
+<h1>Data engineering: two days on your 3iL virtual machine</h1>
+<p class="lead">Monday 11 and Tuesday 12 January, 8:30–12:00 and 13:30–16:45 (room given by 3iL). Each student works on
+their own Linux virtual machine prepared by 3iL, with every tool and lab already installed; your laptop is the SSH
+terminal and the browser. Slides are shared on the school's own space, not here.</p>
+<div class="box"><b>Once, before Monday, at home</b>
 <ul>
- <li>A laptop with 8 GB of RAM or more and about 20 GB of free disk; bring it with its charger to every session.</li>
- <li><b>Docker</b> (Docker Desktop on macOS and Windows, Docker Engine with Compose v2 on Linux), with
- <b>at least 5 GB of memory</b> given to Docker. On Windows, work in the <b>WSL 2 (Ubuntu)</b> terminal.</li>
- <li><b>git</b>, <b>Python 3.11 or newer</b>, Java 17 and the Python packages of the install guide sent with the welcome mail (it ends with a general check that prints READY). <b>No cloud account needed</b>.</li>
- <li>The course repository: <a href="https://github.com/grooptown-data-courses/data-labs-2027">github.com/grooptown-data-courses/data-labs-2027</a>
- (one folder per lab; <code>git pull</code> in it before each session).</li>
+ <li>Your laptop (with its charger), with an SSH client: Windows 10 or 11, macOS and Linux already have one. This must print a version:</li>
 </ul>
-<p style="margin:6px 0 0">Install everything <b>at home, on your home connection</b>: nothing is downloaded on the school
-Wi-Fi. The welcome mail, forwarded by 3iL two days before, gives the exact steps; every setup ends with a check that prints
-<b>READY</b>.</p></div>
-<p>Before Monday, build the first lab; the last command must print <b>READY</b>, then stop it:</p>
-<pre><code>git clone https://github.com/grooptown-data-courses/data-labs-2027
-cd data-labs-2027/lakehouse-lab-2027
-unzip dataset/velib-lab-data.zip -d student/data
-docker compose up -d --build
-python3 tools/check_setup.py
-docker compose stop</code></pre>
-<section class="session"><div class="when">Mon 11/01 · morning<span>8:30–12:00</span></div><h3>Data lake and lakehouse</h3><p class="lbl">Before you come</p><p>The lakehouse lab built at home (above).</p><p class="lbl">In the session</p><ul><li>Lecture: <a href="../lake/">the data lake &amp; lakehouse web deck</a></li><li>Lab: <a href="https://github.com/grooptown-data-courses/data-labs-2027/tree/main/lakehouse-lab-2027"><code>lakehouse-lab-2027</code></a></li></ul></section>
-<section class="session"><div class="when">Mon 11/01 · afternoon<span>13:30–16:45</span></div><h3>Spark with PySpark</h3><p class="lbl">Before you come</p><p>Nothing more: the general check of the install guide covers Java 17 and PySpark.</p><p class="lbl">In the session</p><ul><li>Lab: <a href="https://github.com/grooptown-data-courses/data-labs-2027/tree/main/pyspark-lab"><code>pyspark-lab</code></a></li></ul></section>
-<section class="session"><div class="when">Tue 12/01 · morning<span>8:30–12:00</span></div><h3>Kafka · Spark Structured Streaming</h3><p class="lbl">Before you come</p><p>Nothing more: the general check downloads the Kafka image in advance.</p><p class="lbl">In the session</p><ul><li>Labs: <a href="https://github.com/grooptown-data-courses/data-labs-2027/tree/main/kafka-lab-velib-2027"><code>kafka-lab-velib-2027</code></a>, <a href="https://github.com/grooptown-data-courses/data-labs-2027/tree/main/structured-streaming-lab"><code>structured-streaming-lab</code></a></li></ul></section>
-<section class="session"><div class="when">Tue 12/01 · afternoon<span>13:30–16:45</span></div><h3>dbt</h3><p class="lbl">Before you come</p><p>Once at home, in <a href="https://github.com/grooptown-data-courses/data-labs-2027/tree/main/dbt-lab-2027/student"><code>dbt-lab-2027/student</code></a> with the virtual environment of the install guide active: open the DuckDB web page (about 100 MB the first time; Ctrl+C to stop):</p><pre><code>python view_db.py --first-start</code></pre><p class="lbl">In the session</p><ul><li>Lab: <a href="https://github.com/grooptown-data-courses/data-labs-2027/tree/main/dbt-lab-2027"><code>dbt-lab-2027</code></a> (DuckDB on your laptop)</li></ul></section>
+<pre><code>ssh -V</code></pre>
+<ul>
+ <li>Put your two keys (sent to you in a personal mail, never share them) in your <code>.ssh</code> folder and write
+ its <code>config</code> file, following the page attached to the welcome mail.</li>
+ <li><b>No cloud account needed.</b></li>
+</ul>
+<p style="margin:6px 0 0">The virtual machine is reachable only from the school network: from home the connection does
+not go through, and that is normal. The first <code>ssh vm-rodez</code> is done together on Monday at 8:30.
+Optional: to keep the labs on your own laptop as well, the install guide attached to the mail explains it, from
+<a href="https://github.com/grooptown-data-courses/data-labs-2027">github.com/grooptown-data-courses/data-labs-2027</a> (at home, not on the school Wi-Fi).</p></div>
+<section class="session"><div class="when">Mon 11/01 · morning<span>8:30–12:00</span></div><h3>Data lake and lakehouse</h3><p class="lbl">Before you come</p><p>Nothing more: the lakehouse lab is already built on your virtual machine.</p><p class="lbl">In the session</p><ul><li>Lecture: <a href="../lake/">the data lake &amp; lakehouse web deck</a></li><li>Lab: <a href="https://github.com/grooptown-data-courses/data-labs-2027/tree/main/lakehouse-lab-2027"><code>lakehouse-lab-2027</code></a></li></ul></section>
+<section class="session"><div class="when">Mon 11/01 · afternoon<span>13:30–16:45</span></div><h3>Spark with PySpark</h3><p class="lbl">Before you come</p><p>Nothing more: Java 17 and PySpark are on your virtual machine.</p><p class="lbl">In the session</p><ul><li>Lab: <a href="https://github.com/grooptown-data-courses/data-labs-2027/tree/main/pyspark-lab"><code>pyspark-lab</code></a></li></ul></section>
+<section class="session"><div class="when">Tue 12/01 · morning<span>8:30–12:00</span></div><h3>Kafka · Spark Structured Streaming</h3><p class="lbl">Before you come</p><p>Nothing more: the Kafka image is on your virtual machine.</p><p class="lbl">In the session</p><ul><li>Labs: <a href="https://github.com/grooptown-data-courses/data-labs-2027/tree/main/kafka-lab-velib-2027"><code>kafka-lab-velib-2027</code></a>, <a href="https://github.com/grooptown-data-courses/data-labs-2027/tree/main/structured-streaming-lab"><code>structured-streaming-lab</code></a></li></ul></section>
+<section class="session"><div class="when">Tue 12/01 · afternoon<span>13:30–16:45</span></div><h3>dbt</h3><p class="lbl">Before you come</p><p>Nothing more: dbt and the DuckDB web page are ready on your virtual machine.</p><p class="lbl">In the session</p><ul><li>Lab: <a href="https://github.com/grooptown-data-courses/data-labs-2027/tree/main/dbt-lab-2027"><code>dbt-lab-2027</code></a> (DuckDB, no cloud account)</li></ul></section>
 </main><footer>© 2027 Thibaut de Broca. Text and own diagrams licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a> (attribution, non-commercial, share-alike). Third-party pictures keep their own licences; product names and logos belong to their owners (used to name the products only); see the <a href="../CREDITS.html">credits</a>.</footer></body></html>
