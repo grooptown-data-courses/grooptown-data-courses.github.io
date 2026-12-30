@@ -49,7 +49,7 @@ pre.code code { font-size: inherit; }
 .tbl p, .tbl ul, .tbl li, .tbl pre { margin: 0; padding: 0; list-style: none; white-space: pre-wrap; }
 .shot { object-fit: fill; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.slide[data-hidden] .stage::after { content: "hidden in the PPTX"; position: absolute; right: .3in; top: .22in; font-size: 11pt; color: #7A4B00;
+.slide[data-hidden] .stage::after { content: "hidden in the PPTX"; position: absolute; right: .62in; top: .22in; font-size: 11pt; color: #7A4B00;
          background: #FEF1D6; border-radius: 999px; padding: 2px 10px; }
 
 
@@ -227,6 +227,17 @@ body.student [data-teacher] { display: none !important; }
 
 svg.anim { position: absolute; left: 0; top: 0; width: 13.3333in; height: 7.5in; pointer-events: none; overflow: visible; }
 svg.anim .atext { font-family: var(--font); }
+
+#clickhint { position: absolute; right: .16in; top: .17in; z-index: 4; height: .24in; min-width: .24in; padding: 0 .02in; box-sizing: border-box;
+         display: flex; align-items: center; justify-content: center; gap: 4px; pointer-events: none; opacity: .55; transition: opacity .6s ease; }
+#clickhint i { width: 8px; height: 8px; border-radius: 50%; background: #0E8F82; box-shadow: 0 0 0 3px rgba(14, 143, 130, .14); animation: hintbreathe 2.8s ease-in-out infinite; }
+#clickhint b { font: 700 11px var(--font); color: #0E8F82; opacity: .9; line-height: 1; }
+#clickhint b:empty { display: none; }
+#clickhint.gone { opacity: 0; }
+#frame.on-hero #clickhint { opacity: .4; } #frame.on-hero #clickhint.gone { opacity: 0; }
+@keyframes hintbreathe { 0%, 100% { opacity: .45; transform: scale(.85); } 50% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { #clickhint i { animation: none; } }
+@media print { #clickhint { display: none !important; } }
 .lhscene { position: absolute; pointer-events: none; }   
 .lhscene canvas { display: block; width: 100%; height: 100%; }
 svg.anim .aglow { filter: drop-shadow(0 0 6px rgba(14, 143, 130, .35)); }

@@ -609,6 +609,7 @@
     else if (k === "M") { if (RECORD) RECORD.pause(); }   // work-158: pause / resume the recording
     else if (k === "c") ANIM.toggleStory();              // work-225: fold / open the TRUE STORY card
     else if (k === "d") LASER.toggle();                  // work-280: laser pointer on / off
+    else if (k === "i") ANIM.toggleHint();               // work-296: click hint on / off (main window)
     else if (k === "p") presenterWindow();
     else if (k === "f") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
     else if (k === "s") { swarmOn = !swarmOn; sv.classList.toggle("hide", !swarmOn); reduced ? staticFrame() : (animating() ? start() : stop()); }
@@ -1098,13 +1099,26 @@
     }
     let active = null;
     const btn = $("#breplay");
+    const HINT_KEY = "lh-web-deck-hint";
+    let hintPref = null; try { hintPref = localStorage.getItem(HINT_KEY); } catch (e) {}
+    const hint = document.createElement("div"); hint.id = "clickhint"; hint.className = "gone"; hint.setAttribute("aria-hidden", "true");
+    hint.innerHTML = '<i></i><b></b>';
+    const hintOn = () => !OFF && (PRESENTER || hintPref !== "off");
+    const keyLeft = c => c ? c.steps.slice(c.run != null ? c.run + 1 : c.done).filter(st => st.key).length : 0;
     function ui() {
+      const left = active && !OFF ? keyLeft(active) : 0;
+      if (active) { const st = active.s.querySelector(".stage"); if (hint.parentNode !== st) st.append(hint); }
+      hint.classList.toggle("gone", !left || !hintOn());
+      hint.querySelector("b").textContent = left > 1 ? String(left) : "";
+      hint.dataset.left = left;
+      hint.title = left ? `${left} click step${left > 1 ? "s" : ""} left on this slide (i: hide / show this hint)` : "";
       if (!btn) return;
       btn.hidden = !active || OFF;
       if (!active) return;
-      const left = active.steps.slice(active.run != null ? active.run + 1 : active.done).filter(st => st.key).length;
       btn.dataset.left = left ? "▸" + left : ""; btn.title = "Replay the animation (r)" + (left ? ` · ${left} step${left > 1 ? "s" : ""} left: → shows the next one` : "");
     }
+    function toggleHint() { if (PRESENTER) return; hintPref = hintPref === "off" ? "on" : "off"; try { localStorage.setItem(HINT_KEY, hintPref); } catch (e) {} ui(); }
+    addEventListener("storage", e => { if (e.key === HINT_KEY) { hintPref = e.newValue; ui(); } });
     function setStory(to, tell) {
       const c = active, st = c && c.story; if (!st || st.state === to) return;
       const i = c.steps.findIndex(x => x.fx.some(y => y.story));
@@ -1134,7 +1148,7 @@
         return true;
       },
       replay() { if (active && !OFF) { stopRun(active); apply(active, 0); if (!active.steps[0].key) runStep(active, 0); ui(); if (active.story) sendStory("closed"); } },
-      setStory, toggleStory, beside: s => { const c = ctl.get(s), st = c && c.story; return st && st.state === "open" && (OFF || (active && active.s === s)) ? st.swarm : null; },   // a slide being entered starts closed
+      setStory, toggleStory, toggleHint, hint: () => ({ shown: !hint.classList.contains("gone"), left: +hint.dataset.left || 0, pref: hintPref, rect: hint.parentNode ? hint.getBoundingClientRect().toJSON() : null }), beside: s => { const c = ctl.get(s), st = c && c.story; return st && st.state === "open" && (OFF || (active && active.s === s)) ? st.swarm : null; },   // a slide being entered starts closed
       finalAll,
       state: () => active ? { n: +active.s.dataset.n, scenes: active.scenes ? Object.values(active.scenes).map(x => x.state()) : [], story: active.story ? active.story.state : null, done: active.done, run: active.run, steps: active.steps.length, keyLeft: active.steps.slice(active.done).filter(st => st.key).length } : null,
     };

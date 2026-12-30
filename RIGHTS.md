@@ -8,20 +8,20 @@ build did. Slide numbers = this web deck (`lake/#N`). A picture with no known li
 | Slides | Picture (assets/) | What | Why | Replacement |
 |---|---|---|---|---|
 | 14 | `logos/garage.png` | logo | logo from the Garage repository (AGPL-3.0 repo licence, no separate logo licence found): product name instead on the public site | logo removed, the name **Garage** is already written next to it |
-| 55 | `logos/fivetran.png` | logo | logo file extracted from the 2022 deck (V3.0): file licence not documented, so not published; product name instead | product name written instead: **Fivetran** |
-| 67 | `logos/dbt.png` | logo | logo file extracted from the 2022 deck (V3.0): file licence not documented, so not published; product name instead | logo removed, the name **dbt** is already written next to it |
-| 72 | `images/sloth-zootopia-v3.png` | picture | Disney film still (Zootopia), copyrighted, never published | neutral placeholder: “Slow answer for an app” |
-| 73 | `logos/dbt.png` | logo | logo file extracted from the 2022 deck (V3.0): file licence not documented, so not published; product name instead | product name written instead: **dbt** |
-| 88 | `logos/oozie.png` | logo | logo file extracted from the 2022 deck (V3.0): file licence not documented, so not published; product name instead | logo removed, the name **Oozie** is already written next to it |
-| 88 | `logos/flume.png` | logo | logo file extracted from the 2022 deck (V3.0): file licence not documented, so not published; product name instead | logo removed, the name **Flume** is already written next to it |
-| 97 | `logos/co-google-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **Google** |
-| 97 | `logos/co-cgi-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **CGI** |
-| 97 | `logos/co-kering-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **Kering** |
-| 97 | `logos/co-louis-vuitton-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **Louis Vuitton** |
-| 97 | `logos/co-grooptown-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **Grooptown** |
-| 97 | `logos/co-tessarine-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **Tessarine** |
-| 97 | `logos/co-smile-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **Smile** |
-| 97 | `logos/co-smart2b-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **smart2b** |
+| 54 | `logos/fivetran.png` | logo | logo file extracted from the 2022 deck (V3.0): file licence not documented, so not published; product name instead | product name written instead: **Fivetran** |
+| 66 | `logos/dbt.png` | logo | logo file extracted from the 2022 deck (V3.0): file licence not documented, so not published; product name instead | logo removed, the name **dbt** is already written next to it |
+| 71 | `images/sloth-zootopia-v3.png` | picture | Disney film still (Zootopia), copyrighted, never published | neutral placeholder: “Slow answer for an app” |
+| 72 | `logos/dbt.png` | logo | logo file extracted from the 2022 deck (V3.0): file licence not documented, so not published; product name instead | product name written instead: **dbt** |
+| 87 | `logos/oozie.png` | logo | logo file extracted from the 2022 deck (V3.0): file licence not documented, so not published; product name instead | logo removed, the name **Oozie** is already written next to it |
+| 87 | `logos/flume.png` | logo | logo file extracted from the 2022 deck (V3.0): file licence not documented, so not published; product name instead | logo removed, the name **Flume** is already written next to it |
+| 96 | `logos/co-google-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **Google** |
+| 96 | `logos/co-cgi-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **CGI** |
+| 96 | `logos/co-kering-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **Kering** |
+| 96 | `logos/co-louis-vuitton-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **Louis Vuitton** |
+| 96 | `logos/co-grooptown-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **Grooptown** |
+| 96 | `logos/co-tessarine-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **Tessarine** |
+| 96 | `logos/co-smile-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **Smile** |
+| 96 | `logos/co-smart2b-t.png` | logo | company logo (trademark, file from the 2022 deck, licence not documented): company name instead | product name written instead: **smart2b** |
 
 ## Kept
 
@@ -29,76 +29,76 @@ build did. Slide numbers = this web deck (`lake/#N`). A picture with no known li
 |---|---|---|
 | 6 | `images/public/fun-set-menu.png` | Own drawing: the warehouse as a set-menu restaurant (L#8), drawn by code (assets/images/make_fun_pictures.py), CC0 |
 | 7, 8 | `logos/postgresql.png` | PostgreSQL elephant, Wikimedia Commons, BSD licence |
-| 7, 51, 88 | `logos/public/kafka.png` | Apache Kafka icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons); product name set in Carlito (OFL) |
-| 7, 14, 87, 92 | `logos/public/aws-s3.png` | Amazon S3 icon, official AWS Architecture Icons package (AWS allows its use in presentations); name set in Carlito (OFL) |
+| 7, 50, 87 | `logos/public/kafka.png` | Apache Kafka icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons); product name set in Carlito (OFL) |
+| 7, 14, 86, 91 | `logos/public/aws-s3.png` | Amazon S3 icon, official AWS Architecture Icons package (AWS allows its use in presentations); name set in Carlito (OFL) |
 | 7 | `logos/public/gcs.png` | Google Cloud Storage icon, Simple Icons 16.39.0, CC0; product name set in Carlito (OFL) |
-| 7, 73, 88 | `logos/superset.png` | Apache Superset logo, Wikimedia Commons (File:Superset logo.svg), CC BY-SA 4.0 |
-| 7, 87 | `logos/public/spark.png` | Apache Spark icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons); product name set in Carlito (OFL) |
+| 7, 72, 87 | `logos/superset.png` | Apache Superset logo, Wikimedia Commons (File:Superset logo.svg), CC BY-SA 4.0 |
+| 7, 86 | `logos/public/spark.png` | Apache Spark icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons); product name set in Carlito (OFL) |
 | 14 | `logos/public/icon/gcs.png` | Google Cloud Storage icon, Simple Icons 16.39.0, CC0 |
 | 14 | `logos/azure-blob.png` | Azure Storage Accounts icon, official Azure Public Service Icons V25 (Microsoft permits their use in architectural diagrams, training materials or documentation) |
-| 14, 88 | `logos/seaweedfs.png` | SeaweedFS logo, Wikimedia Commons (File:Seaweedfs.png), CC BY-SA 4.0 |
-| 14, 88 | `logos/ceph.png` | Ceph icon, Simple Icons 16.39.0, CC0 |
+| 14, 87 | `logos/seaweedfs.png` | SeaweedFS logo, Wikimedia Commons (File:Seaweedfs.png), CC BY-SA 4.0 |
+| 14, 87 | `logos/ceph.png` | Ceph icon, Simple Icons 16.39.0, CC0 |
 | 14 | `logos/public/icon/minio.png` | MinIO icon, Simple Icons 16.39.0, CC0 |
 | 15 | `logos/public/icon/hadoop.png` | Apache Hadoop icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons) |
 | 15 | `logos/public/icon/aws-s3.png` | Amazon S3 icon, official AWS Architecture Icons package (AWS allows its use in presentations) |
 | 20, 21 | `images/public/cpu-on-fire-own.png` | Own drawing: person in front of a laptop on fire, drawn by code (assets/images/make_cpu_on_fire.py), CC0 |
 | 33 | `images/public/fun-dashboard-fine.png` | Own drawing: a smiling dashboard with missing bars over flames (L#39), drawn by code (assets/images/make_fun_pictures.py), CC0 |
-| 38 | `images/public/icon-atomic.png` | Own drawing: atom pictogram, drawn by code (assets/images/make_own_pictures.py), CC0 |
-| 38 | `images/public/icon-clock.png` | Own drawing: stopwatch pictogram, drawn by code (assets/images/make_own_pictures.py), CC0 |
-| 38 | `images/public/icon-schema.png` | Own drawing: table columns pictogram, drawn by code (assets/images/make_own_pictures.py), CC0 |
-| 38 | `images/public/icon-folders.png` | Own drawing: folders pictogram, drawn by code (assets/images/make_own_pictures.py), CC0 |
-| 38 | `images/public/icon-rows.png` | Own drawing: table rows pictogram, drawn by code (assets/images/make_own_pictures.py), CC0 |
-| 51 | `images/public/icon-server.png` | Own drawing: server pictogram, drawn by code (assets/images/make_own_pictures.py), CC0 |
-| 55, 73 | `logos/public/airbyte.png` | Airbyte icon, Simple Icons 16.39.0, CC0; product name set in Carlito (OFL) |
-| 55 | `images/public/fun-vendor-podiums.png` | Own drawing: three podiums, every vendor on its own #1 (L#63), drawn by code (assets/images/make_fun_pictures.py), CC0 |
-| 58 | `images/public/buffet-own.png` | Own drawing: a buffet with labelled dishes, three sections and one cook per section, drawn by code (assets/images/make_own_pictures.py), CC0 |
-| 67, 88 | `logos/public/icon/spark.png` | Apache Spark icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons) |
-| 67, 88 | `logos/public/icon/duckdb.png` | DuckDB icon, Simple Icons 16.39.0, CC0 |
-| 69 | `images/airflow3-ui-graph-grid.png` | Airflow 3.4 UI (Apache License 2.0 software), screenshot of the course's own example DAG taken by the course author |
-| 71, 88 | `logos/public/icon/airflow.png` | Apache Airflow icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons) |
-| 71, 88 | `logos/public/icon/airbyte.png` | Airbyte icon, Simple Icons 16.39.0, CC0 |
-| 72 | `logos/clickhouse.png` | ClickHouse logomark, Wikimedia Commons, CC0 |
-| 72, 87 | `logos/public/duckdb.png` | DuckDB icon, Simple Icons 16.39.0, CC0; product name set in Carlito (OFL) |
-| 72 | `logos/druid.png` | Apache Druid logo, Wikimedia Commons, Apache License 2.0 |
-| 72 | `logos/pinot.png` | Apache Pinot logo, Wikimedia Commons (File:Pinot Logo.svg), CC BY-SA 4.0 |
-| 72 | `logos/public/elastic.png` | Elastic icon, Simple Icons 16.39.0, CC0; product name set in Carlito (OFL) |
-| 72, 88 | `logos/opensearch.png` | OpenSearch icon, Simple Icons 16.39.0, CC0 |
-| 72 | `logos/redis.png` | Redis icon, Simple Icons 16.39.0, CC0 |
-| 72 | `logos/cassandra.png` | Apache Cassandra icon, Simple Icons 16.39.0, CC0 |
-| 72 | `logos/mongodb.png` | MongoDB icon, Simple Icons 16.39.0, CC0 |
-| 72 | `logos/influxdb.png` | InfluxDB icon, Simple Icons 16.39.0, CC0 |
-| 72 | `logos/timescale.png` | TimescaleDB icon, Simple Icons 16.39.0, CC0 |
-| 73, 92 | `logos/public/snowflake.png` | Snowflake icon, Simple Icons 16.39.0, CC0 |
-| 73 | `logos/public/bigquery.png` | Google BigQuery icon, Simple Icons 16.39.0, CC0; product name set in Carlito (OFL) |
-| 80 | `logos/public/icon/openmetadata.png` | OpenMetadata monogram, from the project's own repository (open-metadata/OpenMetadata), Apache License 2.0 |
-| 80 | `logos/datahub.png` | DataHub logo, from the project's own repository, Apache License 2.0 |
-| 80 | `logos/google-cloud.png` | Google Cloud icon, Simple Icons 16.39.0, CC0 |
-| 80 | `logos/unity-catalog.png` | Unity Catalog logo, from the project's own repository, Apache License 2.0 |
-| 80, 88 | `logos/polaris.png` | Apache Polaris logo, from the project's own repository, Apache License 2.0 |
-| 84 | `images/public/fun-on-call.png` | Own drawing: 03:00 alerts on a phone next to a sleeping engineer (L#100), drawn by code (assets/images/make_fun_pictures.py), CC0 |
-| 87 | `logos/teradata.png` | Teradata logo (2024), Wikimedia Commons, public domain (text logo) |
-| 87 | `logos/public/hadoop.png` | Apache Hadoop icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons); product name set in Carlito (OFL) |
-| 87, 88 | `logos/public/hive.png` | Apache Hive icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons) |
-| 87 | `logos/public/parquet.png` | Apache Parquet icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons); product name set in Carlito (OFL) |
-| 87, 88, 92 | `logos/iceberg.png` | Apache Iceberg logo, Wikimedia Commons, Apache License 2.0 |
-| 87 | `logos/public/trino.png` | Trino icon, Simple Icons 16.39.0, CC0; product name set in Carlito (OFL) |
-| 88 | `logos/public/icon/hadoop-hdfs.png` | Apache Hadoop icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons) |
-| 88 | `logos/delta-lake.png` | Delta Lake logo, from the project's own repository, Apache License 2.0 |
-| 88 | `logos/public/icon/hadoop-yarn.png` | Apache Hadoop icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons) |
-| 88 | `logos/public/kubernetes.png` | Kubernetes icon, Simple Icons 16.39.0, CC0 |
-| 88 | `logos/dagster.png` | Dagster logo, from the project's own repository, Apache License 2.0 |
-| 88 | `logos/pig.png` | Apache Pig logo, Wikimedia Commons, Apache License 2.0 |
-| 88 | `logos/public/icon/trino.png` | Trino icon, Simple Icons 16.39.0, CC0 |
-| 88 | `logos/zookeeper.png` | Apache ZooKeeper logo, from the project's own repository, Apache License 2.0 |
-| 88 | `logos/public/dlt.png` | dlthub icon, Simple Icons 16.39.0, CC0 |
-| 88 | `logos/public/icon/kafka.png` | Apache Kafka icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons) |
-| 88 | `logos/flink.png` | Apache Flink icon, Simple Icons 16.39.0, CC0 |
-| 88 | `logos/solr.png` | Apache Solr icon, Simple Icons 16.39.0, CC0 |
-| 88 | `logos/hue.png` | Hue logo, from the project's own repository, Apache License 2.0 |
-| 89 | `images/public/fun-ai-coach.png` | Own drawing: a robot coach asks, a student answers (L#110), drawn by code (assets/images/make_fun_pictures.py), CC0 |
-| 92 | `logos/public/icon/bigquery.png` | Google BigQuery icon, Simple Icons 16.39.0, CC0 |
-| 97 | `images/about-photo.png` | photo of the author, his own picture |
-| 97 | `logos/public/github.png` | GitHub icon, Simple Icons 16.39.0, CC0 |
+| 37 | `images/public/icon-atomic.png` | Own drawing: atom pictogram, drawn by code (assets/images/make_own_pictures.py), CC0 |
+| 37 | `images/public/icon-clock.png` | Own drawing: stopwatch pictogram, drawn by code (assets/images/make_own_pictures.py), CC0 |
+| 37 | `images/public/icon-schema.png` | Own drawing: table columns pictogram, drawn by code (assets/images/make_own_pictures.py), CC0 |
+| 37 | `images/public/icon-folders.png` | Own drawing: folders pictogram, drawn by code (assets/images/make_own_pictures.py), CC0 |
+| 37 | `images/public/icon-rows.png` | Own drawing: table rows pictogram, drawn by code (assets/images/make_own_pictures.py), CC0 |
+| 50 | `images/public/icon-server.png` | Own drawing: server pictogram, drawn by code (assets/images/make_own_pictures.py), CC0 |
+| 54, 72 | `logos/public/airbyte.png` | Airbyte icon, Simple Icons 16.39.0, CC0; product name set in Carlito (OFL) |
+| 54 | `images/public/fun-vendor-podiums.png` | Own drawing: three podiums, every vendor on its own #1 (L#63), drawn by code (assets/images/make_fun_pictures.py), CC0 |
+| 57 | `images/public/buffet-own.png` | Own drawing: a buffet with labelled dishes, three sections and one cook per section, drawn by code (assets/images/make_own_pictures.py), CC0 |
+| 66, 87 | `logos/public/icon/spark.png` | Apache Spark icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons) |
+| 66, 87 | `logos/public/icon/duckdb.png` | DuckDB icon, Simple Icons 16.39.0, CC0 |
+| 68 | `images/airflow3-ui-graph-grid.png` | Airflow 3.4 UI (Apache License 2.0 software), screenshot of the course's own example DAG taken by the course author |
+| 70, 87 | `logos/public/icon/airflow.png` | Apache Airflow icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons) |
+| 70, 87 | `logos/public/icon/airbyte.png` | Airbyte icon, Simple Icons 16.39.0, CC0 |
+| 71 | `logos/clickhouse.png` | ClickHouse logomark, Wikimedia Commons, CC0 |
+| 71, 86 | `logos/public/duckdb.png` | DuckDB icon, Simple Icons 16.39.0, CC0; product name set in Carlito (OFL) |
+| 71 | `logos/druid.png` | Apache Druid logo, Wikimedia Commons, Apache License 2.0 |
+| 71 | `logos/pinot.png` | Apache Pinot logo, Wikimedia Commons (File:Pinot Logo.svg), CC BY-SA 4.0 |
+| 71 | `logos/public/elastic.png` | Elastic icon, Simple Icons 16.39.0, CC0; product name set in Carlito (OFL) |
+| 71, 87 | `logos/opensearch.png` | OpenSearch icon, Simple Icons 16.39.0, CC0 |
+| 71 | `logos/redis.png` | Redis icon, Simple Icons 16.39.0, CC0 |
+| 71 | `logos/cassandra.png` | Apache Cassandra icon, Simple Icons 16.39.0, CC0 |
+| 71 | `logos/mongodb.png` | MongoDB icon, Simple Icons 16.39.0, CC0 |
+| 71 | `logos/influxdb.png` | InfluxDB icon, Simple Icons 16.39.0, CC0 |
+| 71 | `logos/timescale.png` | TimescaleDB icon, Simple Icons 16.39.0, CC0 |
+| 72, 91 | `logos/public/snowflake.png` | Snowflake icon, Simple Icons 16.39.0, CC0 |
+| 72 | `logos/public/bigquery.png` | Google BigQuery icon, Simple Icons 16.39.0, CC0; product name set in Carlito (OFL) |
+| 79 | `logos/public/icon/openmetadata.png` | OpenMetadata monogram, from the project's own repository (open-metadata/OpenMetadata), Apache License 2.0 |
+| 79 | `logos/datahub.png` | DataHub logo, from the project's own repository, Apache License 2.0 |
+| 79 | `logos/google-cloud.png` | Google Cloud icon, Simple Icons 16.39.0, CC0 |
+| 79 | `logos/unity-catalog.png` | Unity Catalog logo, from the project's own repository, Apache License 2.0 |
+| 79, 87 | `logos/polaris.png` | Apache Polaris logo, from the project's own repository, Apache License 2.0 |
+| 83 | `images/public/fun-on-call.png` | Own drawing: 03:00 alerts on a phone next to a sleeping engineer (L#100), drawn by code (assets/images/make_fun_pictures.py), CC0 |
+| 86 | `logos/teradata.png` | Teradata logo (2024), Wikimedia Commons, public domain (text logo) |
+| 86 | `logos/public/hadoop.png` | Apache Hadoop icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons); product name set in Carlito (OFL) |
+| 86, 87 | `logos/public/hive.png` | Apache Hive icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons) |
+| 86 | `logos/public/parquet.png` | Apache Parquet icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons); product name set in Carlito (OFL) |
+| 86, 87, 91 | `logos/iceberg.png` | Apache Iceberg logo, Wikimedia Commons, Apache License 2.0 |
+| 86 | `logos/public/trino.png` | Trino icon, Simple Icons 16.39.0, CC0; product name set in Carlito (OFL) |
+| 87 | `logos/public/icon/hadoop-hdfs.png` | Apache Hadoop icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons) |
+| 87 | `logos/delta-lake.png` | Delta Lake logo, from the project's own repository, Apache License 2.0 |
+| 87 | `logos/public/icon/hadoop-yarn.png` | Apache Hadoop icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons) |
+| 87 | `logos/public/kubernetes.png` | Kubernetes icon, Simple Icons 16.39.0, CC0 |
+| 87 | `logos/dagster.png` | Dagster logo, from the project's own repository, Apache License 2.0 |
+| 87 | `logos/pig.png` | Apache Pig logo, Wikimedia Commons, Apache License 2.0 |
+| 87 | `logos/public/icon/trino.png` | Trino icon, Simple Icons 16.39.0, CC0 |
+| 87 | `logos/zookeeper.png` | Apache ZooKeeper logo, from the project's own repository, Apache License 2.0 |
+| 87 | `logos/public/dlt.png` | dlthub icon, Simple Icons 16.39.0, CC0 |
+| 87 | `logos/public/icon/kafka.png` | Apache Kafka icon, Simple Icons 16.39.0, Apache License 2.0 (licence of the icon given by Simple Icons) |
+| 87 | `logos/flink.png` | Apache Flink icon, Simple Icons 16.39.0, CC0 |
+| 87 | `logos/solr.png` | Apache Solr icon, Simple Icons 16.39.0, CC0 |
+| 87 | `logos/hue.png` | Hue logo, from the project's own repository, Apache License 2.0 |
+| 88 | `images/public/fun-ai-coach.png` | Own drawing: a robot coach asks, a student answers (L#110), drawn by code (assets/images/make_fun_pictures.py), CC0 |
+| 91 | `logos/public/icon/bigquery.png` | Google BigQuery icon, Simple Icons 16.39.0, CC0 |
+| 96 | `images/about-photo.png` | photo of the author, his own picture |
+| 96 | `logos/public/github.png` | GitHub icon, Simple Icons 16.39.0, CC0 |
 
 # RIGHTS: pictures of the public data mesh deck
 
